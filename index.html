@@ -71,7 +71,32 @@
   .ops { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .ops button { height: 62px; border-radius: 18px; background: var(--panel); font-size: 28px; font-weight: 800; color: var(--muted);
     border: 2px solid transparent; transition: transform .12s, border-color .2s, color .2s, background .2s; }
-  .ops button.mix { font-size: 15px; }
+  .ops button.all { font-size: 15px; }
+  /* Двойной ползунок «от … до …» */
+  .rng-head { display: flex; align-items: baseline; justify-content: space-between; margin: 18px 2px 4px; }
+  .rng-head .lbl { margin: 0; }
+  .rng-head b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .range { position: relative; height: 48px; margin: 0 16px; touch-action: none; cursor: pointer; }
+  .rtrack { position: absolute; left: 0; right: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: 3px; background: var(--panel2); }
+  .rfill { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--accent2)); }
+  .rthumb { position: absolute; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: #fff;
+    box-shadow: 0 2px 10px rgba(0,0,0,.55); transition: transform .12s; }
+  .rthumb.act { transform: scale(1.2); }
+  .presets { display: flex; gap: 6px; margin-top: 2px; }
+  .presets button { flex: 1; height: 36px; border-radius: 12px; background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 650; border: 1.5px solid transparent; }
+  .presets button.active { border-color: var(--accent); color: var(--text); }
+  /* N-back: пример и правила */
+  .rules { margin: 0; padding-left: 20px; }
+  .rules li { margin-bottom: 6px; }
+  .ex { display: flex; flex-wrap: wrap; gap: 10px 8px; margin-top: 10px; }
+  .exs { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; color: var(--muted); min-width: 52px; }
+  .mini { display: grid; grid-template-columns: repeat(3, 13px); gap: 2px; padding: 4px; border-radius: 8px; background: var(--bg); }
+  .mini i { width: 13px; height: 13px; border-radius: 3px; background: var(--panel2); }
+  .mini i.c { background: transparent; }
+  .mini i.on { background: var(--accent); }
+  .exs.hit .mini { outline: 2px solid var(--lime); }
+  .exs .tag { font-weight: 700; }
+  .exs.hit .tag { color: var(--lime); }
   .ops button:active { transform: scale(.93); }
   .ops button.active { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
 
@@ -244,9 +269,9 @@
         <div class="line" id="mToday"></div>
       </div>
 
-      <div class="lbl">Дія</div>
+      <div class="lbl">Дії (можна кілька)</div>
       <div class="ops" id="opSeg">
-        <button data-v="add">+</button><button data-v="sub">−</button><button data-v="mul">×</button><button data-v="div">÷</button><button data-v="mix" class="mix">мікс</button>
+        <button data-v="add">+</button><button data-v="sub">−</button><button data-v="mul">×</button><button data-v="div">÷</button><button data-v="all" class="all">усі</button>
       </div>
 
       <div class="lbl">Відповідь</div>
@@ -255,8 +280,9 @@
       <div class="lbl">Невідоме</div>
       <div class="seg" id="unkSeg"><button data-v="end">в кінці <small>7 + 5 = ?</small></button><button data-v="any">будь-де <small>? + 5 = 12</small></button></div>
 
-      <div class="lbl">Складність</div>
-      <div class="seg" id="lvlSeg"><button data-v="0">Легко</button><button data-v="1">Норм</button><button data-v="2">Хард 🔥</button></div>
+      <div class="rng-head"><span class="lbl">Числа</span><b id="rngTxt">0 – 20</b></div>
+      <div class="range" id="rng"><div class="rtrack"><div class="rfill" id="rFill"></div></div><div class="rthumb" id="rLo"></div><div class="rthumb" id="rHi"></div></div>
+      <div class="presets" id="rPresets"><button data-r="0-10">0–10</button><button data-r="0-20">0–20</button><button data-r="0-50">0–50</button><button data-r="0-100">0–100</button><button data-r="10-99">10–99</button></div>
 
       <button class="go" id="mGo">Погнали ⚡</button>
       <div class="help"><p>Одна помилка — і гра закінчується. Рахується серія правильних відповідей підряд.</p></div>
@@ -274,15 +300,26 @@
       <div class="lbl">Режим</div>
       <div class="seg" id="nbModeSeg"><button data-v="dual">Dual <small>місце + звук</small></button><button data-v="single">Single <small>тільки місце</small></button></div>
 
+      <div class="lbl">Рівень N (скільки кроків назад порівнювати)</div>
+      <div class="seg" id="nbLvlSeg"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button><button data-v="5">5</button><button data-v="6">6</button></div>
+
       <div class="lbl">Звук</div>
       <div class="seg" id="nbSoundSeg"><button data-v="voice">🗣 Літери</button><button data-v="tone">🎵 Ноти</button></div>
 
       <button class="go" id="nbGo">Почати сесію 🧠</button>
       <div class="help">
-        <p>Кожні 3 секунди загоряється клітинка і звучить літера.</p>
-        <p><b>📍 Місце</b> — тисни, якщо клітинка та сама, що була <b id="nbN1">2 кроки</b> тому.<br>
-           <b>🔊 Звук</b> — якщо літера та сама, що <b id="nbN2">2 кроки</b> тому.</p>
-        <p>Мало помилок — рівень росте, багато — падає. Найкраще ~20 хв на день: тренує робочу пам’ять і концентрацію.</p>
+        <p><b>Як грати</b></p>
+        <ol class="rules">
+          <li>Кожні 3 секунди загоряється <b>одна</b> клітинка. У режимі Dual ще й звучить літера.</li>
+          <li>Запам’ятовувати всі клітинки <b>НЕ треба</b>. Тримаєш у голові тільки <b id="nbN1">попередню клітинку</b>.</li>
+          <li>Якщо клітинка <b>та сама, що <span id="nbN2">1 крок</span> тому</b> — тисни «📍 Місце». Якщо інша — нічого не тисни.</li>
+          <li>У Dual так само зі звуком: літера та сама, що <span id="nbN3">1 крок</span> тому — тисни «🔊 Звук».</li>
+          <li>Раунд = <b id="nbLen">21 крок</b> (~1 хв). Це довжина гри, а не скільки треба запам’ятати.</li>
+          <li>Менше 3 помилок — рівень +1. Більше 5 — рівень −1.</li>
+        </ol>
+        <p style="margin-top:10px"><b>Приклад</b> для твого рівня:</p>
+        <div class="ex" id="nbEx"></div>
+        <p style="margin-top:10px">Почни з <b>Single · 1</b>. Коли стабільно проходиш — переходь на 2, потім на Dual.</p>
       </div>
     </section>
 
@@ -367,13 +404,14 @@
 /* =====================================================================
    Brain — тренажёр мозга: устный счёт + Dual N-Back, статистика.
    Данные — в IndexedDB на устройстве. Одно хранилище sessions (у каждой записи id и updated):
-     математика: { id, k: 'math', t (начало, мс), d: 'YYYY-MM-DD', op, fmt, unk, lvl, n (верных подряд), ms, end: 'wrong'|'quit' }
+     математика: { id, k: 'math', t (начало, мс), d: 'YYYY-MM-DD', ops: ['add',…], lo, hi (диапазон чисел), fmt, unk, n (верных подряд)
+                 (старые записи: op + lvl вместо ops/lo/hi), ms, end: 'wrong'|'quit' }
      N-back:     { id, k: 'nb', t, d, mode: 'dual'|'single', N, trials, pos: {hit,miss,fa}, aud: {hit,miss,fa}|null, pct, next (уровень на следующий раз), ms }
    Настройки выбора (действие, формат, …) — в localStorage этого устройства.
    Синхронизация — один data.json в закрытом репозитории GitHub (как в Day 1).
    ===================================================================== */
 const APP = 'brain';
-const VERSION = '1.0';
+const VERSION = '1.1';
 const DB_NAME = 'brain-db';
 const KINDS = ['sessions'];
 const S = { sessions: new Map() };
@@ -506,8 +544,17 @@ const sessions = (k) => [...S.sessions.values()].filter(s => !s.deleted && (!k |
 
 // Настройки устройства
 function loadPrefs(key, def) { try { return { ...def, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { return { ...def }; } }
-const mPrefs = loadPrefs('brain-math', { op: 'add', fmt: 'calc', unk: 'end', lvl: '0' });
-const nbPrefs = loadPrefs('brain-nb', { mode: 'dual', sound: 'voice' });
+const ALL_OPS = ['add', 'sub', 'mul', 'div'];
+const RMIN = 0, RMAX = 100;   // границы ползунка чисел
+const mPrefs = loadPrefs('brain-math', { ops: ['add'], fmt: 'calc', unk: 'end', lo: 0, hi: 20 });
+// Старые настройки (одна дія + складність) → новый формат
+if (!Array.isArray(mPrefs.ops)) mPrefs.ops = mPrefs.op === 'mix' ? [...ALL_OPS] : [ALL_OPS.includes(mPrefs.op) ? mPrefs.op : 'add'];
+mPrefs.ops = ALL_OPS.filter(o => mPrefs.ops.includes(o));
+if (!mPrefs.ops.length) mPrefs.ops = ['add'];
+mPrefs.lo = Math.max(RMIN, Math.min(RMAX - 1, Number(mPrefs.lo) || 0));
+mPrefs.hi = Math.max(mPrefs.lo + 1, Math.min(RMAX, Number(mPrefs.hi) || 20));
+delete mPrefs.op; delete mPrefs.lvl;
+const nbPrefs = loadPrefs('brain-nb', { mode: 'single', sound: 'voice' });
 const savePrefs = () => { localStorage.setItem('brain-math', JSON.stringify(mPrefs)); localStorage.setItem('brain-nb', JSON.stringify(nbPrefs)); };
 
 /* =====================================================================
@@ -551,43 +598,123 @@ function paintSeg(id, v) { for (const b of $(id).children) b.classList.toggle('a
    Математика
    ===================================================================== */
 const OPS = { add: '+', sub: '−', mul: '×', div: '÷' };
-const OP_NAME = { add: 'Додавання', sub: 'Віднімання', mul: 'Множення', div: 'Ділення', mix: 'Мікс' };
-const LVL_NAME = ['Легко', 'Норм', 'Хард'];
-bindSeg('opSeg', mPrefs, 'op'); bindSeg('fmtSeg', mPrefs, 'fmt'); bindSeg('unkSeg', mPrefs, 'unk'); bindSeg('lvlSeg', mPrefs, 'lvl');
+const OP_NAME = { add: 'Додавання', sub: 'Віднімання', mul: 'Множення', div: 'Ділення' };
+const LVL_NAME = ['Легко', 'Норм', 'Хард'];   // только для старых записей (до ползунка)
+bindSeg('fmtSeg', mPrefs, 'fmt'); bindSeg('unkSeg', mPrefs, 'unk');
 
-const sameMode = (s, p) => s.op === p.op && s.fmt === p.fmt && s.unk === p.unk && String(s.lvl) === String(p.lvl);
+// Дії: можно выбрать несколько; «усі» — все четыре. Пустым набор не бывает.
+$('opSeg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const v = b.dataset.v;
+  if (v === 'all') mPrefs.ops = [...ALL_OPS];
+  else {
+    const on = mPrefs.ops.includes(v);
+    if (on && mPrefs.ops.length === 1) { toast('Хоча б одна дія має бути вибрана'); return; }
+    mPrefs.ops = ALL_OPS.filter(o => (o === v ? !on : mPrefs.ops.includes(o)));
+  }
+  savePrefs(); haptic(); render();
+});
+
+// Совместимость со старыми записями: op/lvl → ops/диапазон
+const opsOf = s => Array.isArray(s.ops) ? s.ops : s.op === 'mix' ? ALL_OPS : [s.op];
+const opsKey = ops => ALL_OPS.filter(o => ops.includes(o)).join('+');
+const opsLabel = ops => ops.length === 4 ? '+ − × ÷' : ALL_OPS.filter(o => ops.includes(o)).map(o => OPS[o]).join(' ');
+const opsTitle = ops => ops.length === 1 ? OP_NAME[ops[0]] : ops.length === 4 ? 'Усі дії' : opsLabel(ops);
+const rangeOf = s => s.lo != null ? `${s.lo}–${s.hi}` : (LVL_NAME[s.lvl] || '');
+const modeKey = s => `${opsKey(opsOf(s))}|${rangeOf(s)}|${s.fmt}|${s.unk}`;
+const sameMode = (s, p) => modeKey(s) === modeKey(p);
 function bestFor(p) { return sessions('math').filter(s => sameMode(s, p)).reduce((a, s) => Math.max(a, s.n || 0), 0); }
 
 function renderMathSetup() {
-  paintSeg('opSeg', mPrefs.op); paintSeg('fmtSeg', mPrefs.fmt); paintSeg('unkSeg', mPrefs.unk); paintSeg('lvlSeg', mPrefs.lvl);
+  for (const b of $('opSeg').children) b.classList.toggle('active', b.dataset.v === 'all' ? mPrefs.ops.length === 4 : mPrefs.ops.includes(b.dataset.v));
+  paintSeg('fmtSeg', mPrefs.fmt); paintSeg('unkSeg', mPrefs.unk);
+  paintRange();
   const best = bestFor(mPrefs);
   $('mRec').replaceChildren(String(best), el('small', { text: ' ' + plural(best, 'приклад', 'приклади', 'прикладів') + ' підряд' }));
   const runs = sessions('math').filter(s => sameMode(s, mPrefs)).length;
-  $('mToday').textContent = runs ? `${OP_NAME[mPrefs.op]} · ${LVL_NAME[mPrefs.lvl]} · спроб: ${runs}` : `${OP_NAME[mPrefs.op]} · ${LVL_NAME[mPrefs.lvl]} · ще не грав`;
+  $('mToday').textContent = `${opsLabel(mPrefs.ops)} · числа ${mPrefs.lo}–${mPrefs.hi} · ` + (runs ? `спроб: ${runs}` : 'ще не грав');
 }
 
-// Пример: [a, op, b, c] — «a op b = c». Все числа целые и ≥ 1 (кроме вычитания, где ответ тоже ≥ 1).
-function genFact(op, lvl) {
-  if (op === 'add' || op === 'sub') {
-    const R = [[2, 15], [11, 99], [101, 999]][lvl];
-    const a = rnd(...R), b = rnd(...R);
-    return op === 'add' ? [a, 'add', b, a + b] : [a + b, 'sub', a, b];
+/* ---------- Ползунок «Числа»: два бегунка, от и до ---------- */
+function paintRange() {
+  const pc = v => (v - RMIN) / (RMAX - RMIN) * 100;
+  $('rLo').style.left = pc(mPrefs.lo) + '%';
+  $('rHi').style.left = pc(mPrefs.hi) + '%';
+  $('rFill').style.left = pc(mPrefs.lo) + '%';
+  $('rFill').style.width = (pc(mPrefs.hi) - pc(mPrefs.lo)) + '%';
+  $('rngTxt').textContent = `${mPrefs.lo} – ${mPrefs.hi}`;
+  for (const b of $('rPresets').children) b.classList.toggle('active', b.dataset.r === `${mPrefs.lo}-${mPrefs.hi}`);
+}
+(function bindRange() {
+  const box = $('rng');
+  let drag = null;
+  const valAt = x => {
+    const r = box.getBoundingClientRect();
+    return Math.round(RMIN + Math.max(0, Math.min(1, (x - r.left) / r.width)) * (RMAX - RMIN));
+  };
+  const setVal = v => {
+    if (drag === 'lo') mPrefs.lo = Math.max(RMIN, Math.min(v, mPrefs.hi - 1));
+    else mPrefs.hi = Math.min(RMAX, Math.max(v, mPrefs.lo + 1));
+    renderMathSetup();
+  };
+  box.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const v = valAt(e.clientX);
+    // Берём ближайший бегунок; если они рядом — по тому, в какую сторону от них нажали
+    const dl = Math.abs(v - mPrefs.lo), dh = Math.abs(v - mPrefs.hi);
+    drag = dl < dh ? 'lo' : dh < dl ? 'hi' : (v < mPrefs.lo ? 'lo' : 'hi');
+    $(drag === 'lo' ? 'rLo' : 'rHi').classList.add('act');
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    setVal(v);
+  });
+  box.addEventListener('pointermove', e => { if (drag) setVal(valAt(e.clientX)); });
+  const end = () => {
+    if (!drag) return;
+    $('rLo').classList.remove('act'); $('rHi').classList.remove('act');
+    drag = null;
+    savePrefs();
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  $('rPresets').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const [lo, hi] = b.dataset.r.split('-').map(Number);
+    mPrefs.lo = lo; mPrefs.hi = hi;
+    savePrefs(); haptic(); renderMathSetup();
+  });
+})();
+
+// Пример: [a, op, b, c] — «a op b = c». Числа a и b (для ÷ — делитель и ответ) берутся из диапазона ползунка.
+function genFact(op, lo, hi) {
+  if (op === 'div') {
+    const b = rnd(Math.max(lo, 1), Math.max(hi, 1)), q = rnd(lo, hi);
+    return [b * q, 'div', b, q];
   }
-  let a, b;
-  if (lvl === 0) { a = rnd(2, 10); b = rnd(2, 10); }
-  else if (lvl === 1) { a = rnd(11, 25); b = rnd(3, 9); if (Math.random() < .5) [a, b] = [b, a]; }
-  else { a = rnd(12, 99); b = rnd(3, 15); if (Math.random() < .5) [a, b] = [b, a]; }
-  return op === 'mul' ? [a, 'mul', b, a * b] : [a * b, 'div', a, b];
+  let a = rnd(lo, hi), b = rnd(lo, hi);
+  if (op === 'add') return [a, 'add', b, a + b];
+  if (op === 'sub') { if (a < b) [a, b] = [b, a]; return [a, 'sub', b, a - b]; }
+  return [a, 'mul', b, a * b];
+}
+// Примеры, где у «?» несколько правильных ответов (? × 0 = 0, 0 ÷ ? = 0), не задаём
+function ambiguous(f, hide) {
+  if (f[1] === 'mul') return (hide === 0 && f[2] === 0) || (hide === 2 && f[0] === 0);
+  if (f[1] === 'div') return hide === 2 && f[0] === 0;
+  return false;
 }
 function genProblem(p, prevKey) {
-  for (let tries = 0; tries < 20; tries++) {
-    const op = p.op === 'mix' ? pick(['add', 'sub', 'mul', 'div']) : p.op;
-    const f = genFact(op, Number(p.lvl));
+  let last = null;
+  for (let tries = 0; tries < 40; tries++) {
+    const f = genFact(pick(p.ops), p.lo, p.hi);
     const hide = p.unk === 'end' ? 3 : pick([0, 2, 3]);
-    const key = f.join() + hide;
-    if (key === prevKey) continue;
-    return { f, hide, ans: f[hide], key };
+    if (ambiguous(f, hide)) continue;
+    last = { f, hide, ans: f[hide], key: f.join() + hide };
+    if (last.key !== prevKey) return last;
   }
+  if (last) return last;
+  const f = genFact('add', p.lo, p.hi);   // крайний случай (например, только × в диапазоне 0–1)
+  return { f, hide: 3, ans: f[3], key: f.join() + 3 };
 }
 // Три варианта ответа: правильный + два правдоподобных соседа
 function genChoices(pr) {
@@ -601,7 +728,7 @@ function genChoices(pr) {
 
 let M = null;   // текущая игра
 function startMath() {
-  M = { p: { ...mPrefs }, t: Date.now(), n: 0, typed: '', pr: null, busy: false, timer: null };
+  M = { p: { ...mPrefs, ops: [...mPrefs.ops] }, t: Date.now(), n: 0, typed: '', pr: null, busy: false, timer: null };
   $('mPlay').classList.remove('hidden');
   $('mOver').classList.add('hidden');
   $('mStage').classList.remove('hidden');
@@ -713,7 +840,7 @@ async function gameOver(end, wrongVal) {
   const ms = Date.now() - g.t;
   const prevBest = bestFor(g.p);
   if (g.n > 0 || end === 'wrong') {
-    await save([['sessions', { id: newId(), k: 'math', t: g.t, d: dkey(new Date(g.t)), op: g.p.op, fmt: g.p.fmt, unk: g.p.unk, lvl: Number(g.p.lvl), n: g.n, ms, end }]]);
+    await save([['sessions', { id: newId(), k: 'math', t: g.t, d: dkey(new Date(g.t)), ops: g.p.ops, lo: g.p.lo, hi: g.p.hi, fmt: g.p.fmt, unk: g.p.unk, n: g.n, ms, end }]]);
   }
   if (end === 'quit') { closeMath(); return; }
   $('mStage').classList.add('hidden');
@@ -737,7 +864,7 @@ async function gameOver(end, wrongVal) {
     el('div', { class: 'stats3' },
       el('div', {}, el('b', { text: mmss(ms) }), el('span', { text: 'час' })),
       el('div', {}, el('b', { text: avg + ' с' }), el('span', { text: 'на приклад' })),
-      el('div', {}, el('b', { text: OPS[f[1]] }), el('span', { text: LVL_NAME[g.p.lvl] }))),
+      el('div', {}, el('b', { text: `${g.p.lo}–${g.p.hi}` }), el('span', { text: opsLabel(g.p.ops) }))),
     el('button', { class: 'go', text: 'Ще раз ⚡', onclick: () => startMath() }),
     el('button', { class: 'btn-wide quiet', text: 'В меню', onclick: closeMath }),
   );
@@ -764,21 +891,51 @@ const TONES = [262, 330, 392, 466, 587, 698, 880, 1047];
 const CELLS = [0, 1, 2, 3, 5, 6, 7, 8];   // центр (4) не используем
 bindSeg('nbModeSeg', nbPrefs, 'mode'); bindSeg('nbSoundSeg', nbPrefs, 'sound', () => { render(); previewSound(); });
 
+// Уровень: после каждой сессии — автоматически (next); если потом выбрал вручную — берём выбранный
 function nbLevel() {
   const last = sessions('nb').sort((a, b) => b.t - a.t)[0];
-  return last ? Math.max(1, last.next || 2) : 2;
+  const auto = last ? Math.max(1, last.next || 1) : 1;
+  if (nbPrefs.lvl && (!last || (nbPrefs.lvlAt || 0) > (last.updated || last.t))) return Number(nbPrefs.lvl);
+  return auto;
+}
+$('nbLvlSeg').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  nbPrefs.lvl = Number(b.dataset.v); nbPrefs.lvlAt = Date.now();
+  savePrefs(); haptic(); render();
+});
+const kroky = n => n + ' ' + plural(n, 'крок', 'кроки', 'кроків');
+// Наглядный пример: N+4 шага, совпадения на шагах N+1 и N+3
+function renderNbExample(N) {
+  const base = [2, 6, 0, 7, 3, 5, 1, 4, 0, 6, 2, 7];
+  const len = N + 4, seq = [];
+  for (let i = 0; i < len; i++) {
+    if (i === N || i === N + 2) seq.push(seq[i - N]);
+    else { let v = base[i % base.length]; if (i >= N && v === seq[i - N]) v = (v + 1) % 8; seq.push(v); }
+  }
+  $('nbEx').replaceChildren(...seq.map((v, i) => {
+    const hit = i >= N && seq[i] === seq[i - N];
+    return el('div', { class: 'exs' + (hit ? ' hit' : '') },
+      el('span', { text: 'крок ' + (i + 1) }),
+      el('div', { class: 'mini' }, ...Array.from({ length: 9 }, (_, c) => el('i', { class: c === 4 ? 'c' : c === CELLS[v] ? 'on' : '' }))),
+      el('span', { class: 'tag', text: i < N ? 'запам’ятай' : hit ? `✅ = крок ${i + 1 - N}` : 'нічого' }));
+  }));
 }
 function renderNbSetup() {
   paintSeg('nbModeSeg', nbPrefs.mode); paintSeg('nbSoundSeg', nbPrefs.sound);
   $('nbSoundSeg').parentElement && ($('nbSoundSeg').style.opacity = nbPrefs.mode === 'dual' ? '1' : '.4');
   const N = nbLevel();
+  paintSeg('nbLvlSeg', N);
   $('nbLvl').textContent = N + '-Back';
-  $('nbN1').textContent = $('nbN2').textContent = N + ' ' + plural(N, 'крок', 'кроки', 'кроків');
+  $('nbN1').textContent = N === 1 ? 'попередню клітинку' : `останні ${N} ${plural(N, 'клітинку', 'клітинки', 'клітинок')}`;
+  $('nbN2').textContent = $('nbN3').textContent = kroky(N);
+  $('nbLen').textContent = kroky(20 + N);
+  renderNbExample(N);
   const all = sessions('nb');
   const today = all.filter(s => s.d === todayKey());
   const mins = Math.round(today.reduce((a, s) => a + (s.ms || 0), 0) / 60000);
   const max = all.reduce((a, s) => Math.max(a, s.N), 0);
-  $('nbLine').textContent = all.length ? `Сьогодні: ${today.length} ${plural(today.length, 'сесія', 'сесії', 'сесій')} (${mins} хв) · максимум ${max}-Back` : 'Перша сесія починається з 2-Back';
+  $('nbLine').textContent = all.length ? `Сьогодні: ${today.length} ${plural(today.length, 'сесія', 'сесії', 'сесій')} (${mins} хв) · максимум ${max}-Back` : 'Почни з Single · 1-Back';
 }
 
 let audioCtx = null;
@@ -850,7 +1007,7 @@ async function startNb() {
   $('nbKeys').classList.remove('hidden');
   $('kAud').classList.toggle('hidden', !dual);
   $('nbBadge').textContent = N + '-Back';
-  $('nbProg').textContent = `0 / ${len}`;
+  $('nbProg').textContent = `крок 0 з ${len}`;
   for (const k of ['kPos', 'kAud']) $(k).className = '';
   const g = $('grid9'), hint = $('nbHint');
   g.style.visibility = 'hidden';
@@ -872,8 +1029,8 @@ function nbTrial() {
   const i = NB.i;
   NB.pressed = { pos: false, aud: false };
   for (const k of ['kPos', 'kAud']) $(k).classList.remove('good', 'bad');
-  $('nbProg').textContent = `${i + 1} / ${NB.len}`;
-  $('nbHint').replaceChildren(i < NB.N ? 'запам’ятовуй…' : el('span', {}, 'порівнюй з кроком ', el('b', { text: '−' + NB.N })));
+  $('nbProg').textContent = `крок ${i + 1} з ${NB.len}`;
+  $('nbHint').replaceChildren(i < NB.N ? 'запам’ятовуй…' : el('span', {}, 'та сама, що ', el('b', { text: kroky(NB.N) }), ' тому? → тисни'));
   const cell = $('grid9').children[CELLS[NB.pos[i]]];
   cell.classList.add('on');
   if (NB.dual) playStim(NB.aud[i]);
@@ -981,14 +1138,19 @@ function renderStats() {
       el('i', { class: per[i] ? '' : 'zero', style: `height:${per[i] ? Math.max(4, per[i] / mx * 88) : 3}px` }),
       el('u', { text: WD[parseKey(d).getDay()] }))))));
 
-  // Рекорды
-  const ops = ['add', 'sub', 'mul', 'div', 'mix'];
-  const best = (op, lvl) => ms.filter(s => s.op === op && s.lvl === lvl).reduce((a, s) => Math.max(a, s.n || 0), -1);
-  body.append(el('div', { class: 'box' }, el('h3', { text: '🏆 Рекорди (серія без помилок)' }),
-    el('table', { class: 'rec' },
-      el('tr', {}, el('th'), ...LVL_NAME.map(n => el('th', { text: n }))),
-      ...ops.map(op => el('tr', {}, el('td', { text: op === 'mix' ? '🎲' : OPS[op] }),
-        ...[0, 1, 2].map(l => { const b = best(op, l); return el('td', { class: b < 0 ? 'none' : '', text: b < 0 ? '—' : b }); }))))));
+  // Рекорды: по каждому режиму (дії + числа + формат), лучшие сверху
+  const modes = new Map();
+  for (const x of ms) {
+    const k = modeKey(x), m = modes.get(k);
+    if (!m || (x.n || 0) > m.n) modes.set(k, { n: x.n || 0, s: x, runs: (m ? m.runs : 0) + 1 });
+    else m.runs++;
+  }
+  const top = [...modes.values()].sort((a, b) => b.n - a.n).slice(0, 10);
+  if (top.length) body.append(el('div', { class: 'box' }, el('h3', { text: '🏆 Рекорди (серія без помилок)' }),
+    el('div', { class: 'hist' }, ...top.map(m => el('div', { class: 'h' }, el('span', { class: 'e', text: opsOf(m.s).length === 1 ? OPS[opsOf(m.s)[0]] : '🎲' }),
+      el('div', { class: 't' }, `${opsTitle(opsOf(m.s))} · ${rangeOf(m.s)}`,
+        el('small', { text: `${m.s.fmt === 'test' ? 'тест' : 'калькулятор'} · ${m.s.unk === 'any' ? '? будь-де' : '? в кінці'} · спроб: ${m.runs}` })),
+      el('span', { class: 'v', text: m.n }))))));
 
   // N-back
   if (nbs.length) {
@@ -1011,8 +1173,8 @@ function renderStats() {
         const when = new Date(s.t);
         const dt = (s.d === today ? 'сьогодні' : s.d === addDays(today, -1) ? 'вчора' : `${when.getDate()}.${pad2(when.getMonth() + 1)}`) +
           ' ' + `${pad2(when.getHours())}:${pad2(when.getMinutes())}`;
-        if (s.k === 'math') return el('div', { class: 'h' }, el('span', { class: 'e', text: s.op === 'mix' ? '🎲' : OPS[s.op] }),
-          el('div', { class: 't' }, `${OP_NAME[s.op]} · ${LVL_NAME[s.lvl]}`, el('small', { text: `${dt} · ${s.fmt === 'test' ? 'тест' : 'калькулятор'}${s.unk === 'any' ? ' · ? будь-де' : ''}` })),
+        if (s.k === 'math') return el('div', { class: 'h' }, el('span', { class: 'e', text: opsOf(s).length === 1 ? OPS[opsOf(s)[0]] : '🎲' }),
+          el('div', { class: 't' }, `${opsTitle(opsOf(s))} · ${rangeOf(s)}`, el('small', { text: `${dt} · ${s.fmt === 'test' ? 'тест' : 'калькулятор'}${s.unk === 'any' ? ' · ? будь-де' : ''}` })),
           el('span', { class: 'v', text: s.n }));
         return el('div', { class: 'h' }, el('span', { class: 'e', text: '🧠' }),
           el('div', { class: 't' }, `${s.N}-Back ${s.mode === 'dual' ? 'Dual' : 'Single'}`, el('small', { text: `${dt} · ${s.next > s.N ? '⬆ рівень' : s.next < s.N ? '⬇ рівень' : 'рівень тримається'}` })),
