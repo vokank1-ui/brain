@@ -1,0 +1,1377 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Brain">
+<meta name="theme-color" content="#0f0f12">
+<title>Brain</title>
+<link rel="apple-touch-icon" id="touchIcon" href="">
+<link rel="icon" type="image/png" id="favIcon" href="">
+<style>
+  :root {
+    --bg: #0f0f12; --panel: #1c1c22; --panel2: #26262e; --line: #2c2c35;
+    --text: #f2f2f5; --muted: #9a9aa6; --accent: #a58bff; --accent2: #ff6fb5; --lime: #c6f432;
+    --danger: #ff5c72; --ok: #5fd38d;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { overflow: hidden; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  input { -webkit-user-select: text; user-select: text; }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; padding: 0; }
+  .hidden { display: none !important; }
+  .vh { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+  /* ---------- Каркас ---------- */
+  .app { position: fixed; inset: 0; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); }
+  .top { display: flex; align-items: center; gap: 8px; padding: 10px 16px 6px;
+    padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); }
+  .ttl { flex: 1; min-width: 0; }
+  .ttl h1 { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 800; letter-spacing: -.3px; }
+  .ttl .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .sync-ind { width: 40px; height: 40px; border-radius: 12px; background: var(--panel); font-size: 17px; color: var(--muted); flex-shrink: 0; }
+  .sync-ind span { display: inline-block; }
+  .sync-ind.ok { color: var(--ok); }
+  .sync-ind.err { color: var(--danger); }
+  .sync-ind.busy span { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  main { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+    padding: 4px 16px 24px; padding-left: calc(16px + env(safe-area-inset-left)); padding-right: calc(16px + env(safe-area-inset-right)); scrollbar-width: none; }
+  main::-webkit-scrollbar { display: none; }
+  .view { max-width: 560px; margin: 0 auto; }
+
+  .tabbar { display: flex; border-top: 1px solid var(--line); background: rgba(15,15,18,.92);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom) * 0.6); }
+  .tabbar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; height: 54px; justify-content: center;
+    color: var(--muted); font-size: 12px; font-weight: 600; border-radius: 14px; }
+  .tabbar button .ic { font-size: 22px; line-height: 1; filter: grayscale(1); opacity: .6; transition: transform .2s, filter .2s, opacity .2s; }
+  .tabbar button.active { color: var(--accent); }
+  .tabbar button.active .ic { filter: none; opacity: 1; transform: translateY(-1px) scale(1.08); }
+
+  /* ---------- Карточка-герой упражнения ---------- */
+  .hero { position: relative; overflow: hidden; margin-top: 6px; padding: 18px; border-radius: 24px;
+    background: linear-gradient(135deg, rgba(165,139,255,.28), rgba(255,111,181,.18)); }
+  .hero .big { font-size: 15px; color: rgba(255,255,255,.75); font-weight: 600; }
+  .hero .rec { font-size: 40px; font-weight: 850; letter-spacing: -1px; line-height: 1.1; margin-top: 2px; }
+  .hero .rec small { font-size: 16px; font-weight: 600; color: rgba(255,255,255,.7); letter-spacing: 0; }
+  .hero .emo { position: absolute; right: 12px; top: 6px; font-size: 72px; opacity: .9; transform: rotate(12deg); }
+  .hero .line { margin-top: 6px; font-size: 14px; color: rgba(255,255,255,.75); }
+
+  label.field, .lbl { display: block; margin: 18px 2px 8px; color: var(--muted); font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+  .seg { display: flex; gap: 6px; background: var(--panel); padding: 4px; border-radius: 16px; }
+  .seg button { flex: 1; height: 44px; border-radius: 12px; color: var(--muted); font-weight: 650; font-size: 15px; transition: background .2s, color .2s; }
+  .seg button.active { background: var(--panel2); color: var(--text); }
+  .seg button small { display: block; font-size: 11px; font-weight: 500; opacity: .7; line-height: 1; }
+  .ops { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .ops button { height: 62px; border-radius: 18px; background: var(--panel); font-size: 28px; font-weight: 800; color: var(--muted);
+    border: 2px solid transparent; transition: transform .12s, border-color .2s, color .2s, background .2s; }
+  .ops button.mix { font-size: 15px; }
+  .ops button:active { transform: scale(.93); }
+  .ops button.active { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+
+  .go { display: block; width: 100%; height: 64px; margin-top: 24px; border-radius: 22px; font-size: 20px; font-weight: 800; color: #111;
+    background: linear-gradient(135deg, var(--lime), #7cf0b0); box-shadow: 0 8px 30px rgba(198,244,50,.18); transition: transform .12s; }
+  .go:active { transform: scale(.97); }
+  .help { margin-top: 14px; padding: 14px; border-radius: 18px; background: var(--panel); color: var(--muted); font-size: 14px; }
+  .help b { color: var(--text); }
+  .help p { margin: 0 0 6px; }
+  .help p:last-child { margin: 0; }
+
+  /* ---------- Кнопки, поля ---------- */
+  input.text { width: 100%; font: inherit; font-size: 16px; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 14px; padding: 12px 14px; min-height: 50px; }
+  input.text:focus { outline: none; border-color: var(--accent); }
+  .btn-wide { display: block; width: 100%; height: 52px; border-radius: 16px; background: var(--panel2); margin-top: 10px; font-weight: 650; text-align: center; line-height: 52px; cursor: pointer; }
+  .btn-wide.accent { background: var(--accent); color: #111; }
+  .btn-wide.quiet { background: transparent; color: var(--muted); height: 40px; line-height: 40px; font-weight: 400; font-size: 14px; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .box { background: var(--panel); border-radius: 20px; padding: 14px; margin-bottom: 12px; }
+  .box p { margin: 0 0 4px; }
+  .box .small { color: var(--muted); font-size: 14px; }
+  .box .warn { color: var(--danger); }
+  .box label.field { margin-top: 12px; text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 14px; }
+  .dev-toggle { display: block; margin: 26px auto 10px; color: var(--muted); font-size: 14px; padding: 8px 0; }
+  .ver { text-align: center; color: #55555f; font-size: 12px; margin-top: 8px; }
+
+  /* ---------- Статистика ---------- */
+  .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 12px; }
+  .kpi { background: var(--panel); border-radius: 20px; padding: 12px 10px; text-align: center; }
+  .kpi b { display: block; font-size: 28px; font-weight: 850; letter-spacing: -.5px; line-height: 1.1; }
+  .kpi span { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .kpi.hot b { background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .box h3 { margin: 0 0 10px; font-size: 16px; }
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
+  .bars .b { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; }
+  .bars .b i { display: block; width: 100%; border-radius: 6px 6px 3px 3px; background: var(--accent); min-height: 3px; }
+  .bars .b i.zero { background: var(--panel2); }
+  .bars .b.today i { background: linear-gradient(180deg, var(--accent2), var(--accent)); }
+  .bars .b em { font-style: normal; font-size: 10px; color: var(--muted); height: 12px; }
+  .bars .b u { text-decoration: none; font-size: 10px; color: var(--muted); }
+  .bars .b.today u { color: var(--text); font-weight: 700; }
+  table.rec { width: 100%; border-collapse: collapse; font-size: 15px; }
+  table.rec th { color: var(--muted); font-weight: 600; font-size: 12px; text-align: center; padding: 4px; }
+  table.rec td { text-align: center; padding: 8px 4px; border-top: 1px solid var(--line); font-weight: 700; }
+  table.rec td:first-child { font-size: 20px; color: var(--muted); }
+  table.rec td.none { color: #4a4a55; font-weight: 400; }
+  .nbstat { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .nbstat div { background: var(--panel2); border-radius: 14px; padding: 10px; }
+  .nbstat b { font-size: 22px; display: block; }
+  .nbstat span { font-size: 12px; color: var(--muted); }
+  .hist { display: flex; flex-direction: column; gap: 6px; }
+  .hist .h { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: var(--panel2); font-size: 14px; }
+  .hist .h .e { font-size: 20px; width: 28px; text-align: center; }
+  .hist .h .t { flex: 1; min-width: 0; }
+  .hist .h .t small { display: block; color: var(--muted); font-size: 12px; }
+  .hist .h .v { font-weight: 800; font-size: 17px; }
+
+  /* ---------- Экран игры (поверх всего) ---------- */
+  .play { position: fixed; inset: 0; z-index: 20; background: var(--bg); display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) calc(10px + env(safe-area-inset-bottom)) env(safe-area-inset-left); }
+  .pbar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; }
+  .pbar .x { width: 40px; height: 40px; border-radius: 12px; background: var(--panel); color: var(--muted); font-size: 18px; }
+  .pbar .mid { flex: 1; text-align: center; color: var(--muted); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pbar .score { min-width: 64px; height: 40px; padding: 0 12px; border-radius: 12px; background: var(--panel); font-weight: 800; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; gap: 4px; font-variant-numeric: tabular-nums; }
+  .pbar .score.bump { animation: bump .3s; }
+  @keyframes bump { 50% { transform: scale(1.2); } }
+  .stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 16px; min-height: 0; }
+  .eq { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: .25em; font-size: clamp(34px, 11vw, 72px);
+    font-weight: 800; letter-spacing: -1px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .eq .op { color: var(--accent); }
+  .eq .unk { min-width: 1.4em; padding: 0 .18em; border-radius: .22em; text-align: center; color: var(--lime);
+    background: color-mix(in srgb, var(--lime) 12%, transparent); border: 3px dashed color-mix(in srgb, var(--lime) 55%, transparent); line-height: 1.25; }
+  .eq .unk.typing { border-style: solid; }
+  .eq .unk.right { color: #111; background: var(--lime); border-color: var(--lime); }
+  .eq .unk.wrong { color: #fff; background: var(--danger); border-color: var(--danger); animation: shake .35s; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+  .eq.pop { animation: eqin .22s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes eqin { from { transform: scale(.85); opacity: .2; } to { transform: none; opacity: 1; } }
+
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 16px; max-width: 460px; width: 100%; margin: 0 auto; }
+  .pad button { height: clamp(56px, 8.5vh, 74px); border-radius: 20px; background: var(--panel); font-size: 30px; font-weight: 700; transition: transform .08s, background .15s; }
+  .pad button:active, .pad button.press { transform: scale(.93); background: var(--panel2); }
+  .pad button.fn { color: var(--muted); font-size: 24px; background: transparent; }
+  .choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 16px 8px; max-width: 520px; width: 100%; margin: 0 auto; }
+  .choices button { height: 96px; border-radius: 24px; background: var(--panel); font-size: clamp(26px, 8vw, 40px); font-weight: 800;
+    font-variant-numeric: tabular-nums; border: 2px solid var(--line); transition: transform .1s; }
+  .choices button:active { transform: scale(.94); }
+  .choices button.right { background: var(--lime); color: #111; border-color: var(--lime); }
+  .choices button.wrong { background: var(--danger); border-color: var(--danger); animation: shake .35s; }
+  .flash { position: fixed; inset: 0; pointer-events: none; z-index: 21; opacity: 0; }
+  .flash.g { background: radial-gradient(circle at 50% 40%, rgba(198,244,50,.18), transparent 60%); animation: fl .35s; }
+  .flash.r { background: radial-gradient(circle at 50% 40%, rgba(255,92,114,.3), transparent 65%); animation: fl .6s; }
+  @keyframes fl { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* Итог */
+  .over { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 0 22px; max-width: 520px; width: 100%; margin: 0 auto; }
+  .over .boom { font-size: 64px; text-align: center; line-height: 1; }
+  .over h2 { text-align: center; margin: 10px 0 4px; font-size: 26px; }
+  .over .scoreBig { text-align: center; font-size: 84px; font-weight: 900; letter-spacing: -3px; line-height: 1;
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .over .sub { text-align: center; color: var(--muted); margin-top: 4px; }
+  .over .newrec { text-align: center; margin-top: 10px; font-weight: 800; color: var(--lime); font-size: 18px; animation: bump .6s 2; }
+  .over .fix { margin-top: 18px; padding: 14px; border-radius: 18px; background: var(--panel); text-align: center; font-size: 22px; font-weight: 700; }
+  .over .fix small { display: block; font-size: 13px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .over .fix s { color: var(--danger); margin-right: 8px; }
+  .over .fix .ok { color: var(--lime); }
+  .over .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .over .stats3 div { background: var(--panel); border-radius: 16px; padding: 10px 6px; text-align: center; }
+  .over .stats3 b { display: block; font-size: 20px; }
+  .over .stats3 span { font-size: 11px; color: var(--muted); }
+
+  /* ---------- N-Back ---------- */
+  .grid9 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: min(84vw, 46vh, 380px); aspect-ratio: 1; }
+  .grid9 i { border-radius: 18px; background: var(--panel); transition: background .12s, box-shadow .12s, transform .12s; }
+  .grid9 i.c { background: transparent; border: 2px dashed var(--line); }
+  .grid9 i.on { background: var(--accent); box-shadow: 0 0 40px rgba(165,139,255,.55); transform: scale(1.04); }
+  .nbinfo { margin-top: 18px; color: var(--muted); font-size: 15px; text-align: center; min-height: 22px; }
+  .nbinfo b { color: var(--text); }
+  .count { font-size: 96px; font-weight: 900; color: var(--accent); }
+  .nbkeys { display: flex; gap: 10px; padding: 0 16px 6px; max-width: 520px; width: 100%; margin: 0 auto; }
+  .nbkeys button { flex: 1; height: 92px; border-radius: 24px; background: var(--panel); font-size: 18px; font-weight: 800;
+    border: 2px solid var(--line); transition: transform .08s, background .15s, border-color .15s; }
+  .nbkeys button span { display: block; font-size: 30px; line-height: 1.1; }
+  .nbkeys button small { display: block; font-size: 11px; color: var(--muted); font-weight: 500; }
+  .nbkeys button:active { transform: scale(.95); }
+  .nbkeys button.good { background: color-mix(in srgb, var(--lime) 30%, var(--panel)); border-color: var(--lime); }
+  .nbkeys button.bad { background: color-mix(in srgb, var(--danger) 30%, var(--panel)); border-color: var(--danger); }
+  .nbkeys button.miss { border-color: #ffb347; }
+  .mrow { display: flex; gap: 8px; margin-top: 12px; }
+  .mrow div { flex: 1; background: var(--panel); border-radius: 16px; padding: 10px; text-align: center; font-size: 13px; color: var(--muted); }
+  .mrow b { display: block; font-size: 22px; color: var(--text); }
+
+  /* ---------- Диалог, тост, конфетти ---------- */
+  .dialog { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .dialog .card { background: var(--panel); border-radius: 22px; padding: 18px; width: 100%; max-width: 340px; }
+  .dialog p { margin: 0 0 14px; font-size: 16px; }
+  .toast { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(10px);
+    background: #333; color: #fff; padding: 10px 16px; border-radius: 14px; z-index: 50; font-size: 15px;
+    max-width: 90vw; text-align: center; opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%); }
+  .spark { position: fixed; z-index: 60; width: 8px; height: 8px; border-radius: 50%; pointer-events: none;
+    animation: fly .9s cubic-bezier(.2,.8,.4,1) forwards; }
+  .spark.sq { border-radius: 2px; width: 7px; height: 11px; }
+  @keyframes fly { 0% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--r)) scale(.3); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .spark { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header class="top">
+    <div class="ttl"><h1 id="title">Рахунок</h1><div class="sub" id="subtitle"></div></div>
+    <button class="sync-ind hidden" id="syncInd" aria-label="Синхронізація"><span>✓</span></button>
+  </header>
+
+  <main id="main">
+    <!-- ===== Математика ===== -->
+    <section class="view" id="vMath">
+      <div class="hero">
+        <div class="emo">🧮</div>
+        <div class="big">Рекорд у цьому режимі</div>
+        <div class="rec" id="mRec">0</div>
+        <div class="line" id="mToday"></div>
+      </div>
+
+      <div class="lbl">Дія</div>
+      <div class="ops" id="opSeg">
+        <button data-v="add">+</button><button data-v="sub">−</button><button data-v="mul">×</button><button data-v="div">÷</button><button data-v="mix" class="mix">мікс</button>
+      </div>
+
+      <div class="lbl">Відповідь</div>
+      <div class="seg" id="fmtSeg"><button data-v="calc">⌨️ Калькулятор</button><button data-v="test">🅰️ Тест (3 варіанти)</button></div>
+
+      <div class="lbl">Невідоме</div>
+      <div class="seg" id="unkSeg"><button data-v="end">в кінці <small>7 + 5 = ?</small></button><button data-v="any">будь-де <small>? + 5 = 12</small></button></div>
+
+      <div class="lbl">Складність</div>
+      <div class="seg" id="lvlSeg"><button data-v="0">Легко</button><button data-v="1">Норм</button><button data-v="2">Хард 🔥</button></div>
+
+      <button class="go" id="mGo">Погнали ⚡</button>
+      <div class="help"><p>Одна помилка — і гра закінчується. Рахується серія правильних відповідей підряд.</p></div>
+    </section>
+
+    <!-- ===== Dual N-Back ===== -->
+    <section class="view hidden" id="vNb">
+      <div class="hero">
+        <div class="emo">🧠</div>
+        <div class="big">Твій рівень</div>
+        <div class="rec" id="nbLvl">2-Back</div>
+        <div class="line" id="nbLine"></div>
+      </div>
+
+      <div class="lbl">Режим</div>
+      <div class="seg" id="nbModeSeg"><button data-v="dual">Dual <small>місце + звук</small></button><button data-v="single">Single <small>тільки місце</small></button></div>
+
+      <div class="lbl">Звук</div>
+      <div class="seg" id="nbSoundSeg"><button data-v="voice">🗣 Літери</button><button data-v="tone">🎵 Ноти</button></div>
+
+      <button class="go" id="nbGo">Почати сесію 🧠</button>
+      <div class="help">
+        <p>Кожні 3 секунди загоряється клітинка і звучить літера.</p>
+        <p><b>📍 Місце</b> — тисни, якщо клітинка та сама, що була <b id="nbN1">2 кроки</b> тому.<br>
+           <b>🔊 Звук</b> — якщо літера та сама, що <b id="nbN2">2 кроки</b> тому.</p>
+        <p>Мало помилок — рівень росте, багато — падає. Найкраще ~20 хв на день: тренує робочу пам’ять і концентрацію.</p>
+      </div>
+    </section>
+
+    <!-- ===== Статистика ===== -->
+    <section class="view hidden" id="vStats">
+      <div id="statsBody"></div>
+
+      <button class="dev-toggle" id="devToggle">⚙ Налаштування розробника ▸</button>
+      <div id="devBox" class="hidden">
+        <div class="box">
+          <p><b>Синхронізація</b></p>
+          <p class="small" id="syncInfo"></p>
+          <label class="field" for="syncRepo">Закритий репозиторій (логін/назва)</label>
+          <input class="text" id="syncRepo" placeholder="vokank1-ui/brain-data" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <label class="field" for="syncToken">Ключ доступу (token)</label>
+          <input class="text" id="syncToken" type="password" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off">
+          <div class="row">
+            <button class="btn-wide accent" id="syncSave">Зберегти</button>
+            <button class="btn-wide" id="syncNow">Синхронізувати</button>
+          </div>
+          <button class="btn-wide quiet hidden" id="syncOff">Вимкнути синхронізацію на цьому пристрої</button>
+        </div>
+        <div class="box">
+          <p><b>Бекап</b></p>
+          <p class="small" id="lastBackup"></p>
+          <div class="row">
+            <button class="btn-wide accent" id="exportBtn">Експорт</button>
+            <label class="btn-wide" for="importInput">Імпорт</label>
+          </div>
+          <input type="file" id="importInput" class="vh" accept=".json,application/json">
+        </div>
+        <div class="ver" id="ver"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button id="tabMath" class="active"><span class="ic">🧮</span>Рахунок</button>
+    <button id="tabNb"><span class="ic">🧠</span>N-Back</button>
+    <button id="tabStats"><span class="ic">📊</span>Статистика</button>
+  </nav>
+</div>
+
+<!-- ===== Игра: математика ===== -->
+<div class="play hidden" id="mPlay">
+  <div class="pbar">
+    <button class="x" id="mQuit" aria-label="Вийти">✕</button>
+    <div class="mid" id="mTime">0:00</div>
+    <div class="score" id="mScore">🔥 0</div>
+  </div>
+  <div class="stage" id="mStage"><div class="eq" id="mEq"></div></div>
+  <div id="mAnswer"></div>
+  <div class="over hidden" id="mOver"></div>
+</div>
+
+<!-- ===== Игра: N-Back ===== -->
+<div class="play hidden" id="nbPlay">
+  <div class="pbar">
+    <button class="x" id="nbQuit" aria-label="Вийти">✕</button>
+    <div class="mid" id="nbProg"></div>
+    <div class="score" id="nbBadge">2-Back</div>
+  </div>
+  <div class="stage" id="nbStage">
+    <div class="grid9" id="grid9"></div>
+    <div class="nbinfo" id="nbHint"></div>
+  </div>
+  <div class="nbkeys" id="nbKeys">
+    <button id="kPos"><span>📍</span>Місце<small>клавіша A</small></button>
+    <button id="kAud"><span>🔊</span>Звук<small>клавіша L</small></button>
+  </div>
+  <div class="over hidden" id="nbOver"></div>
+</div>
+
+<div class="dialog hidden" id="dialog"><div class="card">
+  <p id="dialogText"></p>
+  <div class="row"><button class="btn-wide" id="dialogNo">Скасувати</button><button class="btn-wide accent" id="dialogYes">Так</button></div>
+</div></div>
+<div class="flash" id="flash"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   Brain — тренажёр мозга: устный счёт + Dual N-Back, статистика.
+   Данные — в IndexedDB на устройстве. Одно хранилище sessions (у каждой записи id и updated):
+     математика: { id, k: 'math', t (начало, мс), d: 'YYYY-MM-DD', op, fmt, unk, lvl, n (верных подряд), ms, end: 'wrong'|'quit' }
+     N-back:     { id, k: 'nb', t, d, mode: 'dual'|'single', N, trials, pos: {hit,miss,fa}, aud: {hit,miss,fa}|null, pct, next (уровень на следующий раз), ms }
+   Настройки выбора (действие, формат, …) — в localStorage этого устройства.
+   Синхронизация — один data.json в закрытом репозитории GitHub (как в Day 1).
+   ===================================================================== */
+const APP = 'brain';
+const VERSION = '1.0';
+const DB_NAME = 'brain-db';
+const KINDS = ['sessions'];
+const S = { sessions: new Map() };
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const d = req.result;
+      for (const k of KINDS) if (!d.objectStoreNames.contains(k)) d.createObjectStore(k, { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('blocked'));
+  });
+}
+function dbLoadAll() {
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(KINDS, 'readonly');
+    const out = {};
+    for (const k of KINDS) t.objectStore(k).getAll().onsuccess = e => { out[k] = e.target.result; };
+    t.oncomplete = () => resolve(out);
+    t.onerror = () => reject(t.error);
+  });
+}
+function dbPutMany(list) {
+  if (!db || !list.length) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const t = db.transaction(KINDS, 'readwrite');
+    for (const [k, r] of list) t.objectStore(k).put(r);
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  });
+}
+
+/* ---------- Мелкие помощники ---------- */
+const $ = id => document.getElementById(id);
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c instanceof Node ? c : String(c));
+  return e;
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+// Свой диалог вместо confirm() (на iPhone системный — белый)
+function askConfirm(text) {
+  return new Promise(res => {
+    $('dialogText').textContent = text;
+    $('dialog').classList.remove('hidden');
+    const done = v => { $('dialog').classList.add('hidden'); $('dialogYes').onclick = $('dialogNo').onclick = null; res(v); };
+    $('dialogYes').onclick = () => done(true);
+    $('dialogNo').onclick = () => done(false);
+  });
+}
+
+function plural(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return one;
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+  return many;
+}
+
+// Лёгкая вибрация (Android — vibrate, iPhone — скрытый тумблер, iOS 18+)
+function haptic() {
+  if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(15); } catch {} return; }
+  try {
+    const label = document.createElement('label');
+    label.style.display = 'none';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.setAttribute('switch', '');
+    label.append(input);
+    document.body.append(label);
+    label.click();
+    label.remove();
+  } catch {}
+}
+function flash(kind) {
+  const f = $('flash');
+  f.className = 'flash';
+  void f.offsetWidth;
+  f.className = 'flash ' + kind;
+}
+
+const pad2 = n => String(n).padStart(2, '0');
+const dkey = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
+const todayKey = () => dkey(new Date());
+const WD = ['Нд', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'];
+const mmss = ms => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${pad2(s % 60)}`; };
+
+// Сохранить записи. updated всегда растёт.
+async function save(list) {
+  const now = Date.now();
+  const rows = list.map(([k, r]) => {
+    const old = S[k].get(r.id);
+    const rec = { ...r, updated: Math.max(now, ((old && old.updated) || 0) + 1) };
+    S[k].set(rec.id, rec);
+    return [k, rec];
+  });
+  try { await dbPutMany(rows); }
+  catch (e) { toast('Не вдалося зберегти: ' + (e && e.message)); }
+  scheduleSync();
+}
+const sessions = (k) => [...S.sessions.values()].filter(s => !s.deleted && (!k || s.k === k));
+
+// Настройки устройства
+function loadPrefs(key, def) { try { return { ...def, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { return { ...def }; } }
+const mPrefs = loadPrefs('brain-math', { op: 'add', fmt: 'calc', unk: 'end', lvl: '0' });
+const nbPrefs = loadPrefs('brain-nb', { mode: 'dual', sound: 'voice' });
+const savePrefs = () => { localStorage.setItem('brain-math', JSON.stringify(mPrefs)); localStorage.setItem('brain-nb', JSON.stringify(nbPrefs)); };
+
+/* =====================================================================
+   Вкладки
+   ===================================================================== */
+let tab = 'math';
+const TABS = { math: ['vMath', 'tabMath', 'Рахунок'], nb: ['vNb', 'tabNb', 'N-Back'], stats: ['vStats', 'tabStats', 'Статистика'] };
+function setTab(t) {
+  tab = t;
+  for (const [k, [v, b]] of Object.entries(TABS)) { $(v).classList.toggle('hidden', k !== t); $(b).classList.toggle('active', k === t); }
+  $('title').textContent = TABS[t][2];
+  $('main').scrollTop = 0;
+  render();
+}
+$('tabMath').onclick = () => setTab('math');
+$('tabNb').onclick = () => setTab('nb');
+$('tabStats').onclick = () => setTab('stats');
+
+function render() {
+  const today = todayKey();
+  const solvedToday = sessions('math').filter(s => s.d === today).reduce((a, s) => a + (s.n || 0), 0);
+  $('subtitle').textContent = solvedToday ? `Сьогодні розв’язано: ${solvedToday}` : 'Прокачуємо мозок 🧠';
+  if (tab === 'math') renderMathSetup();
+  else if (tab === 'nb') renderNbSetup();
+  else renderStats();
+  renderSyncInfo();
+}
+function bindSeg(id, obj, key, after) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    obj[key] = b.dataset.v;
+    savePrefs();
+    haptic();
+    after ? after() : render();
+  });
+}
+function paintSeg(id, v) { for (const b of $(id).children) b.classList.toggle('active', b.dataset.v === String(v)); }
+
+/* =====================================================================
+   Математика
+   ===================================================================== */
+const OPS = { add: '+', sub: '−', mul: '×', div: '÷' };
+const OP_NAME = { add: 'Додавання', sub: 'Віднімання', mul: 'Множення', div: 'Ділення', mix: 'Мікс' };
+const LVL_NAME = ['Легко', 'Норм', 'Хард'];
+bindSeg('opSeg', mPrefs, 'op'); bindSeg('fmtSeg', mPrefs, 'fmt'); bindSeg('unkSeg', mPrefs, 'unk'); bindSeg('lvlSeg', mPrefs, 'lvl');
+
+const sameMode = (s, p) => s.op === p.op && s.fmt === p.fmt && s.unk === p.unk && String(s.lvl) === String(p.lvl);
+function bestFor(p) { return sessions('math').filter(s => sameMode(s, p)).reduce((a, s) => Math.max(a, s.n || 0), 0); }
+
+function renderMathSetup() {
+  paintSeg('opSeg', mPrefs.op); paintSeg('fmtSeg', mPrefs.fmt); paintSeg('unkSeg', mPrefs.unk); paintSeg('lvlSeg', mPrefs.lvl);
+  const best = bestFor(mPrefs);
+  $('mRec').replaceChildren(String(best), el('small', { text: ' ' + plural(best, 'приклад', 'приклади', 'прикладів') + ' підряд' }));
+  const runs = sessions('math').filter(s => sameMode(s, mPrefs)).length;
+  $('mToday').textContent = runs ? `${OP_NAME[mPrefs.op]} · ${LVL_NAME[mPrefs.lvl]} · спроб: ${runs}` : `${OP_NAME[mPrefs.op]} · ${LVL_NAME[mPrefs.lvl]} · ще не грав`;
+}
+
+// Пример: [a, op, b, c] — «a op b = c». Все числа целые и ≥ 1 (кроме вычитания, где ответ тоже ≥ 1).
+function genFact(op, lvl) {
+  if (op === 'add' || op === 'sub') {
+    const R = [[2, 15], [11, 99], [101, 999]][lvl];
+    const a = rnd(...R), b = rnd(...R);
+    return op === 'add' ? [a, 'add', b, a + b] : [a + b, 'sub', a, b];
+  }
+  let a, b;
+  if (lvl === 0) { a = rnd(2, 10); b = rnd(2, 10); }
+  else if (lvl === 1) { a = rnd(11, 25); b = rnd(3, 9); if (Math.random() < .5) [a, b] = [b, a]; }
+  else { a = rnd(12, 99); b = rnd(3, 15); if (Math.random() < .5) [a, b] = [b, a]; }
+  return op === 'mul' ? [a, 'mul', b, a * b] : [a * b, 'div', a, b];
+}
+function genProblem(p, prevKey) {
+  for (let tries = 0; tries < 20; tries++) {
+    const op = p.op === 'mix' ? pick(['add', 'sub', 'mul', 'div']) : p.op;
+    const f = genFact(op, Number(p.lvl));
+    const hide = p.unk === 'end' ? 3 : pick([0, 2, 3]);
+    const key = f.join() + hide;
+    if (key === prevKey) continue;
+    return { f, hide, ans: f[hide], key };
+  }
+}
+// Три варианта ответа: правильный + два правдоподобных соседа
+function genChoices(pr) {
+  const v = pr.ans, op = pr.f[1];
+  const c = new Set([v + 1, v - 1, v + 2, v - 2, v + 10, v - 10]);
+  if (op === 'mul' || op === 'div') { for (const x of [pr.f[0], pr.f[2]]) if (x < 100) { c.add(v + x); c.add(v - x); } }
+  if (v >= 10) { const s = String(v), r = s.slice(0, -2) + s.slice(-1) + s.slice(-2, -1); c.add(Number(r)); }
+  const near = [...c].filter(x => x >= 0 && x !== v && Number.isInteger(x));
+  return shuffle([v, ...shuffle(near).slice(0, 2)]);
+}
+
+let M = null;   // текущая игра
+function startMath() {
+  M = { p: { ...mPrefs }, t: Date.now(), n: 0, typed: '', pr: null, busy: false, timer: null };
+  $('mPlay').classList.remove('hidden');
+  $('mOver').classList.add('hidden');
+  $('mStage').classList.remove('hidden');
+  $('mAnswer').classList.remove('hidden');
+  buildAnswerUI();
+  M.timer = setInterval(() => { if (M) $('mTime').textContent = mmss(Date.now() - M.t); }, 500);
+  $('mTime').textContent = '0:00';
+  setScore(0, false);
+  nextProblem();
+}
+function setScore(n, bump = true) {
+  const s = $('mScore');
+  s.textContent = '🔥 ' + n;
+  if (bump) { s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); }
+}
+function buildAnswerUI() {
+  const box = $('mAnswer');
+  box.replaceChildren();
+  if (M.p.fmt === 'calc') {
+    const pad = el('div', { class: 'pad' });
+    for (const k of ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫']) {
+      pad.append(el('button', { class: /\d/.test(k) ? '' : 'fn', 'data-k': k, text: k }));
+    }
+    pad.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      e.preventDefault();
+      padKey(b.dataset.k);
+    });
+    box.append(pad);
+  } else {
+    const ch = el('div', { class: 'choices', id: 'mChoices' });
+    ch.addEventListener('pointerdown', e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      e.preventDefault();
+      choose(b);
+    });
+    box.append(ch);
+  }
+}
+function renderEq(state) {
+  const eq = $('mEq');
+  const { f, hide } = M.pr;
+  const parts = [f[0], OPS[f[1]], f[2], '=', f[3]];
+  const idx = hide === 3 ? 4 : hide;   // позиция в parts
+  eq.replaceChildren(...parts.map((x, i) => {
+    if (i === 1 || i === 3) return el('span', { class: 'op', text: x });
+    if (i !== idx) return el('span', { text: x });
+    let txt = '?', cls = 'unk';
+    if (state === 'right') { txt = String(M.pr.ans); cls += ' right'; }
+    else if (state === 'wrong') { txt = M.typed || '?'; cls += ' wrong'; }
+    else if (M.p.fmt === 'calc' && M.typed) { txt = M.typed; cls += ' typing'; }
+    return el('span', { class: cls, id: 'mUnk', text: txt });
+  }));
+}
+function nextProblem() {
+  M.pr = genProblem(M.p, M.pr && M.pr.key);
+  M.typed = '';
+  M.busy = false;
+  M.qStart = Date.now();
+  renderEq();
+  const eq = $('mEq');
+  eq.classList.remove('pop'); void eq.offsetWidth; eq.classList.add('pop');
+  if (M.p.fmt === 'test') {
+    $('mChoices').replaceChildren(...genChoices(M.pr).map(v => el('button', { 'data-v': v, text: v })));
+  }
+}
+function padKey(k) {
+  if (!M || M.busy) return;
+  if (k === 'C') M.typed = '';
+  else if (k === '⌫') M.typed = M.typed.slice(0, -1);
+  else if (M.typed.length < 7) M.typed = (M.typed === '0' ? '' : M.typed) + k;
+  renderEq();
+  // Ответ проверяется сам, как только набрано столько цифр, сколько в правильном ответе
+  if (/\d/.test(k) && M.typed.length >= String(M.pr.ans).length) answer(Number(M.typed));
+}
+function choose(b) {
+  if (!M || M.busy) return;
+  const v = Number(b.dataset.v);
+  M.typed = String(v);
+  b.classList.add(v === M.pr.ans ? 'right' : 'wrong');
+  if (v !== M.pr.ans) for (const x of $('mChoices').children) if (Number(x.dataset.v) === M.pr.ans) x.classList.add('right');
+  answer(v);
+}
+async function answer(v) {
+  M.busy = true;
+  if (v === M.pr.ans) {
+    M.n++;
+    setScore(M.n);
+    renderEq('right');
+    flash('g');
+    haptic();
+    if (M.n % 10 === 0) { const r = $('mScore').getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2, 14, 70); }
+    await sleep(M.p.fmt === 'test' ? 260 : 200);
+    if (M) nextProblem();
+  } else {
+    renderEq('wrong');
+    flash('r');
+    haptic(); setTimeout(haptic, 120);
+    await sleep(900);
+    if (M) gameOver('wrong', v);
+  }
+}
+async function gameOver(end, wrongVal) {
+  clearInterval(M.timer);
+  const g = M;
+  M = null;
+  const ms = Date.now() - g.t;
+  const prevBest = bestFor(g.p);
+  if (g.n > 0 || end === 'wrong') {
+    await save([['sessions', { id: newId(), k: 'math', t: g.t, d: dkey(new Date(g.t)), op: g.p.op, fmt: g.p.fmt, unk: g.p.unk, lvl: Number(g.p.lvl), n: g.n, ms, end }]]);
+  }
+  if (end === 'quit') { closeMath(); return; }
+  $('mStage').classList.add('hidden');
+  $('mAnswer').classList.add('hidden');
+  const { f, hide } = g.pr;
+  const parts = [f[0], OPS[f[1]], f[2], '=', f[3]];
+  const idx = hide === 3 ? 4 : hide;
+  const fix = el('div', { class: 'fix' }, el('small', { text: 'Правильно було' }),
+    ...parts.map((x, i) => i === idx ? el('span', {}, el('s', { text: String(wrongVal) }), el('span', { class: 'ok', text: x })) : ' ' + x + ' '));
+  const isRec = g.n > prevBest;
+  const avg = g.n ? (ms / 1000 / (g.n + 1)).toFixed(1) : '—';
+  const boom = g.n >= 30 ? '🤯' : g.n >= 15 ? '🔥' : g.n >= 5 ? '😎' : '💥';
+  const over = $('mOver');
+  over.replaceChildren(
+    el('div', { class: 'boom', text: boom }),
+    el('h2', { text: g.n >= 15 ? 'Машина!' : g.n >= 5 ? 'Непогано!' : 'Ой, помилка' }),
+    el('div', { class: 'scoreBig', text: g.n }),
+    el('div', { class: 'sub', text: plural(g.n, 'приклад підряд', 'приклади підряд', 'прикладів підряд') }),
+    isRec && g.n > 0 ? el('div', { class: 'newrec', text: '🏆 Новий рекорд!' }) : el('div', { class: 'sub', text: `Рекорд: ${Math.max(prevBest, g.n)}` }),
+    fix,
+    el('div', { class: 'stats3' },
+      el('div', {}, el('b', { text: mmss(ms) }), el('span', { text: 'час' })),
+      el('div', {}, el('b', { text: avg + ' с' }), el('span', { text: 'на приклад' })),
+      el('div', {}, el('b', { text: OPS[f[1]] }), el('span', { text: LVL_NAME[g.p.lvl] }))),
+    el('button', { class: 'go', text: 'Ще раз ⚡', onclick: () => startMath() }),
+    el('button', { class: 'btn-wide quiet', text: 'В меню', onclick: closeMath }),
+  );
+  over.classList.remove('hidden');
+  if (isRec && g.n > 0) setTimeout(celebrate, 150);
+}
+function closeMath() {
+  if (M) { clearInterval(M.timer); M = null; }
+  $('mPlay').classList.add('hidden');
+  render();
+}
+$('mGo').onclick = () => { haptic(); startMath(); };
+$('mQuit').onclick = () => { if (M) gameOver('quit'); else closeMath(); };
+
+/* =====================================================================
+   Dual N-Back
+   Классика (Jaeggi и др., 2008): каждые 3 с — клетка 3×3 и буква на слух.
+   Надо замечать совпадения с тем, что было N шагов назад. После сессии:
+   ошибок < 3 в каждом канале → N+1, больше 5 в каком-то → N−1.
+   ===================================================================== */
+const TRIAL_MS = 3000, SHOW_MS = 500;
+const LETTERS = ['C', 'H', 'K', 'L', 'Q', 'R', 'S', 'T'];
+const TONES = [262, 330, 392, 466, 587, 698, 880, 1047];
+const CELLS = [0, 1, 2, 3, 5, 6, 7, 8];   // центр (4) не используем
+bindSeg('nbModeSeg', nbPrefs, 'mode'); bindSeg('nbSoundSeg', nbPrefs, 'sound', () => { render(); previewSound(); });
+
+function nbLevel() {
+  const last = sessions('nb').sort((a, b) => b.t - a.t)[0];
+  return last ? Math.max(1, last.next || 2) : 2;
+}
+function renderNbSetup() {
+  paintSeg('nbModeSeg', nbPrefs.mode); paintSeg('nbSoundSeg', nbPrefs.sound);
+  $('nbSoundSeg').parentElement && ($('nbSoundSeg').style.opacity = nbPrefs.mode === 'dual' ? '1' : '.4');
+  const N = nbLevel();
+  $('nbLvl').textContent = N + '-Back';
+  $('nbN1').textContent = $('nbN2').textContent = N + ' ' + plural(N, 'крок', 'кроки', 'кроків');
+  const all = sessions('nb');
+  const today = all.filter(s => s.d === todayKey());
+  const mins = Math.round(today.reduce((a, s) => a + (s.ms || 0), 0) / 60000);
+  const max = all.reduce((a, s) => Math.max(a, s.N), 0);
+  $('nbLine').textContent = all.length ? `Сьогодні: ${today.length} ${plural(today.length, 'сесія', 'сесії', 'сесій')} (${mins} хв) · максимум ${max}-Back` : 'Перша сесія починається з 2-Back';
+}
+
+let audioCtx = null;
+function ensureAudio() {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch {}
+}
+let voice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  voice = vs.find(v => /^en[-_]US/i.test(v.lang) && /samantha|aaron|google/i.test(v.name)) || vs.find(v => /^en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function playStim(i) {
+  if (nbPrefs.sound === 'tone' || !('speechSynthesis' in window)) {
+    if (!audioCtx) return;
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t = audioCtx.currentTime;
+    o.type = 'triangle'; o.frequency.value = TONES[i];
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+    o.connect(g).connect(audioCtx.destination); o.start(t); o.stop(t + .55);
+    return;
+  }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(LETTERS[i]);
+  u.lang = 'en-US'; if (voice) u.voice = voice; u.rate = 1.05; u.volume = 1;
+  speechSynthesis.speak(u);
+}
+function previewSound() { ensureAudio(); unlockSpeech(); playStim(rnd(0, 7)); }
+function unlockSpeech() {
+  // iPhone разрешает звук только после нажатия — «будим» синтез речи прямо в обработчике нажатия
+  if (!('speechSynthesis' in window) || nbPrefs.sound === 'tone') return;
+  const u = new SpeechSynthesisUtterance(' ');
+  u.volume = 0;
+  speechSynthesis.speak(u);
+}
+
+// Последовательность с ~30% совпадений в каждом канале
+function genSeq(len, N) {
+  const out = [];
+  for (let i = 0; i < len; i++) {
+    if (i >= N && Math.random() < 0.3) out.push(out[i - N]);
+    else {
+      let v;
+      do { v = rnd(0, 7); } while (i >= N && v === out[i - N]);
+      out.push(v);
+    }
+  }
+  return out;
+}
+
+let NB = null;
+function buildGrid() {
+  const g = $('grid9');
+  g.replaceChildren(...Array.from({ length: 9 }, (_, i) => el('i', { class: i === 4 ? 'c' : '' })));
+}
+buildGrid();
+async function startNb() {
+  ensureAudio(); unlockSpeech();
+  const N = nbLevel(), dual = nbPrefs.mode === 'dual';
+  const len = 20 + N;
+  NB = { N, dual, len, i: -1, t: Date.now(), pos: genSeq(len, N), aud: dual ? genSeq(len, N) : null,
+    r: { pos: { hit: 0, miss: 0, fa: 0 }, aud: { hit: 0, miss: 0, fa: 0 } }, pressed: { pos: false, aud: false }, timers: [] };
+  $('nbPlay').classList.remove('hidden');
+  $('nbOver').classList.add('hidden');
+  $('nbStage').classList.remove('hidden');
+  $('nbKeys').classList.remove('hidden');
+  $('kAud').classList.toggle('hidden', !dual);
+  $('nbBadge').textContent = N + '-Back';
+  $('nbProg').textContent = `0 / ${len}`;
+  for (const k of ['kPos', 'kAud']) $(k).className = '';
+  const g = $('grid9'), hint = $('nbHint');
+  g.style.visibility = 'hidden';
+  for (const c of [3, 2, 1]) {
+    hint.replaceChildren(el('div', { class: 'count', text: c }));
+    await sleep(650);
+    if (!NB) return;
+  }
+  hint.textContent = '';
+  g.style.visibility = '';
+  nbTrial();
+}
+function nbTrial() {
+  if (!NB) return;
+  // Итог предыдущего шага
+  if (NB.i >= 0) nbScoreTrial(NB.i);
+  NB.i++;
+  if (NB.i >= NB.len) { nbFinish(); return; }
+  const i = NB.i;
+  NB.pressed = { pos: false, aud: false };
+  for (const k of ['kPos', 'kAud']) $(k).classList.remove('good', 'bad');
+  $('nbProg').textContent = `${i + 1} / ${NB.len}`;
+  $('nbHint').replaceChildren(i < NB.N ? 'запам’ятовуй…' : el('span', {}, 'порівнюй з кроком ', el('b', { text: '−' + NB.N })));
+  const cell = $('grid9').children[CELLS[NB.pos[i]]];
+  cell.classList.add('on');
+  if (NB.dual) playStim(NB.aud[i]);
+  NB.timers.push(setTimeout(() => cell.classList.remove('on'), SHOW_MS));
+  NB.timers.push(setTimeout(nbTrial, TRIAL_MS));
+}
+const isTarget = (seq, i, N) => i >= N && seq[i] === seq[i - N];
+function nbScoreTrial(i) {
+  for (const ch of NB.dual ? ['pos', 'aud'] : ['pos']) {
+    const tgt = isTarget(NB[ch], i, NB.N), pr = NB.pressed[ch], r = NB.r[ch];
+    if (tgt && pr) r.hit++;
+    else if (tgt && !pr) {
+      r.miss++;
+      const b = $(ch === 'pos' ? 'kPos' : 'kAud');
+      b.classList.add('miss');
+      setTimeout(() => b.classList.remove('miss'), 600);
+    } else if (!tgt && pr) r.fa++;
+  }
+}
+function nbPress(ch) {
+  if (!NB || NB.i < 0 || NB.i >= NB.len || NB.pressed[ch]) return;
+  if (ch === 'aud' && !NB.dual) return;
+  NB.pressed[ch] = true;
+  const ok = isTarget(NB[ch], NB.i, NB.N);
+  $(ch === 'pos' ? 'kPos' : 'kAud').classList.add(ok ? 'good' : 'bad');
+  haptic();
+}
+$('kPos').addEventListener('pointerdown', e => { e.preventDefault(); nbPress('pos'); });
+$('kAud').addEventListener('pointerdown', e => { e.preventDefault(); nbPress('aud'); });
+
+async function nbFinish() {
+  const g = NB;
+  NB = null;
+  const chans = g.dual ? ['pos', 'aud'] : ['pos'];
+  const errs = chans.map(c => g.r[c].miss + g.r[c].fa);
+  let next = g.N;
+  if (Math.max(...errs) < 3) next = g.N + 1;
+  else if (errs.some(e => e > 5)) next = Math.max(1, g.N - 1);
+  const tot = chans.reduce((a, c) => { const r = g.r[c]; return [a[0] + r.hit, a[1] + r.hit + r.miss + r.fa]; }, [0, 0]);
+  const pct = tot[1] ? Math.round(tot[0] / tot[1] * 100) : 100;
+  const ms = Date.now() - g.t;
+  await save([['sessions', { id: newId(), k: 'nb', t: g.t, d: dkey(new Date(g.t)), mode: g.dual ? 'dual' : 'single', N: g.N, trials: g.len,
+    pos: g.r.pos, aud: g.dual ? g.r.aud : null, pct, next, ms }]]);
+
+  $('nbStage').classList.add('hidden');
+  $('nbKeys').classList.add('hidden');
+  const up = next > g.N, down = next < g.N;
+  const chanBox = (c, name) => {
+    const r = g.r[c], targets = r.hit + r.miss;
+    return el('div', {}, el('b', { text: `${r.hit}/${targets}` }), `${name}: влучань`, el('br'), `хибних: ${r.fa}`);
+  };
+  $('nbOver').replaceChildren(
+    el('div', { class: 'boom', text: up ? '🚀' : down ? '😮‍💨' : '🧠' }),
+    el('h2', { text: up ? `Рівень вгору: ${next}-Back!` : down ? `Рівень вниз: ${next}-Back` : `Тримаєш ${g.N}-Back` }),
+    el('div', { class: 'scoreBig', text: pct + '%' }),
+    el('div', { class: 'sub', text: 'точність' }),
+    el('div', { class: 'mrow' }, chanBox('pos', '📍 Місце'), g.dual && chanBox('aud', '🔊 Звук')),
+    el('div', { class: 'sub', style: 'margin-top:12px;font-size:13px', text: up ? 'Менше 3 помилок у кожному каналі — піднімаємо.' : down ? 'Більше 5 помилок — трохи легше наступного разу.' : 'Для підйому — менше 3 помилок у кожному каналі.' }),
+    el('button', { class: 'go', text: `Наступна сесія (${next}-Back)`, onclick: () => startNb() }),
+    el('button', { class: 'btn-wide quiet', text: 'В меню', onclick: closeNb }),
+  );
+  $('nbOver').classList.remove('hidden');
+  if (up) setTimeout(celebrate, 150);
+}
+function closeNb() {
+  if (NB) { NB.timers.forEach(clearTimeout); NB = null; }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  for (const c of $('grid9').children) c.classList.remove('on');
+  $('nbPlay').classList.add('hidden');
+  render();
+}
+$('nbGo').onclick = () => { haptic(); startNb(); };
+$('nbQuit').onclick = closeNb;
+
+/* =====================================================================
+   Статистика
+   ===================================================================== */
+function dayStreak() {
+  const days = new Set(sessions().map(s => s.d));
+  let k = todayKey(), n = 0;
+  if (!days.has(k)) k = addDays(k, -1);   // сегодня ещё не занимался — серия не сгорает до конца дня
+  while (days.has(k)) { n++; k = addDays(k, -1); }
+  return n;
+}
+function renderStats() {
+  const today = todayKey();
+  const ms = sessions('math'), nbs = sessions('nb');
+  const total = ms.reduce((a, s) => a + (s.n || 0), 0);
+  const todayN = ms.filter(s => s.d === today).reduce((a, s) => a + (s.n || 0), 0);
+  const body = $('statsBody');
+  body.replaceChildren();
+
+  body.append(el('div', { class: 'kpis' },
+    el('div', { class: 'kpi' }, el('b', { text: todayN }), el('span', { text: 'сьогодні' })),
+    el('div', { class: 'kpi' }, el('b', { text: total }), el('span', { text: 'прикладів усього' })),
+    el('div', { class: 'kpi hot' }, el('b', {}, el('span', { style: 'color:initial;-webkit-text-fill-color:initial', text: '🔥' }), String(dayStreak())), el('span', { text: 'днів підряд' }))));
+
+  // Последние 14 дней
+  const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
+  const per = days.map(d => ms.filter(s => s.d === d).reduce((a, s) => a + (s.n || 0), 0));
+  const mx = Math.max(1, ...per);
+  body.append(el('div', { class: 'box' }, el('h3', { text: 'Розв’язано за 14 днів' }),
+    el('div', { class: 'bars' }, ...days.map((d, i) => el('div', { class: 'b' + (d === today ? ' today' : '') },
+      el('em', { text: per[i] || '' }),
+      el('i', { class: per[i] ? '' : 'zero', style: `height:${per[i] ? Math.max(4, per[i] / mx * 88) : 3}px` }),
+      el('u', { text: WD[parseKey(d).getDay()] }))))));
+
+  // Рекорды
+  const ops = ['add', 'sub', 'mul', 'div', 'mix'];
+  const best = (op, lvl) => ms.filter(s => s.op === op && s.lvl === lvl).reduce((a, s) => Math.max(a, s.n || 0), -1);
+  body.append(el('div', { class: 'box' }, el('h3', { text: '🏆 Рекорди (серія без помилок)' }),
+    el('table', { class: 'rec' },
+      el('tr', {}, el('th'), ...LVL_NAME.map(n => el('th', { text: n }))),
+      ...ops.map(op => el('tr', {}, el('td', { text: op === 'mix' ? '🎲' : OPS[op] }),
+        ...[0, 1, 2].map(l => { const b = best(op, l); return el('td', { class: b < 0 ? 'none' : '', text: b < 0 ? '—' : b }); }))))));
+
+  // N-back
+  if (nbs.length) {
+    const last10 = nbs.sort((a, b) => b.t - a.t).slice(0, 10);
+    const avgPct = Math.round(last10.reduce((a, s) => a + s.pct, 0) / last10.length);
+    const mins = Math.round(nbs.reduce((a, s) => a + (s.ms || 0), 0) / 60000);
+    body.append(el('div', { class: 'box' }, el('h3', { text: '🧠 N-Back' }),
+      el('div', { class: 'nbstat' },
+        el('div', {}, el('b', { text: nbLevel() + '-Back' }), el('span', { text: 'рівень зараз' })),
+        el('div', {}, el('b', { text: nbs.reduce((a, s) => Math.max(a, s.N), 0) + '-Back' }), el('span', { text: 'максимум' })),
+        el('div', {}, el('b', { text: nbs.length }), el('span', { text: `сесій · ${mins} хв` })),
+        el('div', {}, el('b', { text: avgPct + '%' }), el('span', { text: 'точність (ост. 10)' })))));
+  }
+
+  // История
+  const recent = sessions().sort((a, b) => b.t - a.t).slice(0, 15);
+  if (recent.length) {
+    body.append(el('div', { class: 'box' }, el('h3', { text: 'Останні тренування' }),
+      el('div', { class: 'hist' }, ...recent.map(s => {
+        const when = new Date(s.t);
+        const dt = (s.d === today ? 'сьогодні' : s.d === addDays(today, -1) ? 'вчора' : `${when.getDate()}.${pad2(when.getMonth() + 1)}`) +
+          ' ' + `${pad2(when.getHours())}:${pad2(when.getMinutes())}`;
+        if (s.k === 'math') return el('div', { class: 'h' }, el('span', { class: 'e', text: s.op === 'mix' ? '🎲' : OPS[s.op] }),
+          el('div', { class: 't' }, `${OP_NAME[s.op]} · ${LVL_NAME[s.lvl]}`, el('small', { text: `${dt} · ${s.fmt === 'test' ? 'тест' : 'калькулятор'}${s.unk === 'any' ? ' · ? будь-де' : ''}` })),
+          el('span', { class: 'v', text: s.n }));
+        return el('div', { class: 'h' }, el('span', { class: 'e', text: '🧠' }),
+          el('div', { class: 't' }, `${s.N}-Back ${s.mode === 'dual' ? 'Dual' : 'Single'}`, el('small', { text: `${dt} · ${s.next > s.N ? '⬆ рівень' : s.next < s.N ? '⬇ рівень' : 'рівень тримається'}` })),
+          el('span', { class: 'v', text: s.pct + '%' }));
+      }))));
+  } else {
+    body.append(el('div', { class: 'box' }, el('p', { class: 'small', text: 'Тут з’явиться статистика після першого тренування.' })));
+  }
+}
+function setDevOpen(on) {
+  $('devBox').classList.toggle('hidden', !on);
+  $('devToggle').textContent = on ? '⚙ Налаштування розробника ▾' : '⚙ Налаштування розробника ▸';
+  if (on) { fillSyncForm(); renderBackupInfo(); }
+}
+$('devToggle').addEventListener('click', () => setDevOpen($('devBox').classList.contains('hidden')));
+
+/* ---------- Конфетти ---------- */
+function burst(x, y, n = 12, dist = 60) {
+  const colors = ['#a58bff', '#ff6fb5', '#c6f432', '#7cf0b0', '#ffc83d'];
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, d = dist * (.5 + Math.random());
+    const s = el('i', { class: 'spark' + (i % 2 ? ' sq' : ''), style: `left:${x}px;top:${y}px;background:${colors[i % colors.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--r:${rnd(-360, 360)}deg` });
+    document.body.append(s);
+    setTimeout(() => s.remove(), 1000);
+  }
+}
+function celebrate() {
+  const w = innerWidth, h = innerHeight;
+  burst(w / 2, h * .3, 40, Math.min(w, h) * .45);
+  setTimeout(() => burst(w * .25, h * .4, 18, 120), 180);
+  setTimeout(() => burst(w * .75, h * .4, 18, 120), 320);
+}
+
+/* =====================================================================
+   Слияние / снимок (как в Day 1)
+   ===================================================================== */
+const canon = r => JSON.stringify(r, Object.keys(r).sort());
+function newer(a, b) {
+  const au = Number(a.updated) || 0, bu = Number(b.updated) || 0;
+  if (au !== bu) return au > bu;
+  return canon(a) > canon(b);
+}
+function validRec(kind, r) {
+  if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return false;
+  if (r.deleted) return true;
+  if (kind === 'sessions') return (r.k === 'math' || r.k === 'nb') && /^\d{4}-\d{2}-\d{2}$/.test(r.d || '') && Number.isFinite(r.t);
+  return false;
+}
+async function mergeIn(data) {
+  const rows = [];
+  for (const k of KINDS) {
+    const src = data && data[k];
+    if (!src || typeof src !== 'object') continue;
+    for (const r of Object.values(src)) {
+      if (!validRec(k, r)) continue;
+      const l = S[k].get(r.id);
+      if (!l || newer(r, l)) { S[k].set(r.id, r); rows.push([k, r]); }
+    }
+  }
+  await dbPutMany(rows);
+  return rows.length;
+}
+function needPush(data) {
+  for (const k of KINDS) {
+    const src = (data && data[k]) || {};
+    for (const l of S[k].values()) { const r = src[l.id]; if (!r || newer(l, r)) return true; }
+  }
+  return false;
+}
+function snapshot() {
+  const out = { app: APP, version: 1, savedAt: new Date().toISOString() };
+  for (const k of KINDS) {
+    out[k] = {};
+    for (const [id, r] of [...S[k]].sort((a, b) => (a[0] < b[0] ? -1 : 1))) out[k][id] = r;
+  }
+  return out;
+}
+
+/* =====================================================================
+   Синхронизация через закрытый репозиторий GitHub (data.json, как в Day 1)
+   ===================================================================== */
+const SYNC_KEY = 'brain-sync';
+const LAST_SYNC_KEY = 'brain-last-sync';
+let syncState = 'idle', syncMsg = '', syncPublicWarn = false;
+let syncing = false, syncAgain = false, syncTimer = null;
+
+function syncCfg() {
+  try {
+    const c = JSON.parse(localStorage.getItem(SYNC_KEY));
+    return c && c.repo && c.token ? c : null;
+  } catch { return null; }
+}
+async function gh(path, { method = 'GET', body, accept } = {}) {
+  const cfg = syncCfg();
+  const headers = { Authorization: 'Bearer ' + cfg.token, Accept: accept || 'application/vnd.github+json' };
+  if (body) headers['Content-Type'] = 'application/json';
+  return fetch(`https://api.github.com/repos/${cfg.repo}${path}`, {
+    method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store',
+  });
+}
+function ghErrorText(status, detail) {
+  if (status === 401) return 'GitHub не прийняв ключ доступу. Перевір його (можливо, строк дії минув).';
+  if (status === 404) return 'Репозиторій не знайдено, або ключ не має до нього доступу.';
+  if (status === 403 || status === 429) {
+    return /rate limit|secondary/i.test(detail)
+      ? 'GitHub тимчасово обмежив кількість запитів. Продовжу автоматично хвилин за 10.'
+      : 'Ключу бракує прав. Потрібне право «Contents: Read and write».';
+  }
+  return `Помилка GitHub ${status}${detail ? ': ' + detail : ''}`;
+}
+async function ghCheck(res) {
+  if (res.ok) return res;
+  let detail = '';
+  try { detail = (await res.json()).message || ''; } catch {}
+  const e = new Error(ghErrorText(res.status, detail));
+  e.status = res.status;
+  throw e;
+}
+async function ghJson(path, opts) { return (await ghCheck(await gh(path, opts))).json(); }
+function b64enc(s) {
+  const bytes = new TextEncoder().encode(s);
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+function b64dec(b) {
+  const bin = atob(b.replace(/\s/g, ''));
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new TextDecoder().decode(bytes);
+}
+
+let syncBranch = null, lastCommit = null;
+async function headCommit(branch) {
+  try { const r = await ghJson(`/git/ref/heads/${branch}`); return (r && r.object && r.object.sha) || null; }
+  catch (e) { if (e.status === 404 || e.status === 409) return null; throw e; }
+}
+async function syncOnce() {
+  const repo = await ghJson('');
+  syncPublicWarn = !repo.private;
+  syncBranch = repo.default_branch || 'main';
+  const head = await headCommit(syncBranch);
+  let sha = null, data = null;
+  const r = await gh('/contents/data.json' + (head ? `?ref=${head}` : ''));
+  if (r.status !== 404) {
+    const j = await (await ghCheck(r)).json();
+    sha = j.sha;
+    let text;
+    if (j.content && j.encoding === 'base64') text = b64dec(j.content);
+    else text = await (await ghCheck(await gh('/contents/data.json', { accept: 'application/vnd.github.raw' }))).text();
+    try { data = JSON.parse(text); } catch { throw new Error('data.json у репозиторії пошкоджений.'); }
+    if (!data || data.app !== APP) throw new Error('У репозиторії лежить чужий data.json. Обери інший репозиторій.');
+  }
+  if (await mergeIn(data)) refreshAfterSync();
+  if (!needPush(data)) { lastCommit = head; return 'done'; }
+  const body = { message: 'sync', content: b64enc(JSON.stringify(snapshot())) };
+  if (sha) body.sha = sha;
+  if (syncBranch) body.branch = syncBranch;
+  const put = await gh('/contents/data.json', { method: 'PUT', body });
+  if (put.status === 409 || put.status === 422) return 'retry';
+  const pj = await (await ghCheck(put)).json().catch(() => ({}));
+  lastCommit = (pj.commit && pj.commit.sha) || null;
+  return 'done';
+}
+function scheduleSync(delay = 1000) {
+  if (!syncCfg()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(runSync, delay);
+}
+const POLL_MS = 30000;
+async function pollRemote() {
+  if (document.visibilityState !== 'visible' || !navigator.onLine || !syncCfg() || syncing || !syncBranch || !lastCommit) return;
+  if (M || NB) return;   // во время игры не дёргаем сеть
+  try { if ((await headCommit(syncBranch)) !== lastCommit) runSync(true); } catch {}
+}
+setInterval(pollRemote, POLL_MS);
+async function runSync(quiet = false) {
+  clearTimeout(syncTimer);
+  if (!syncCfg()) return;
+  if (syncing) { syncAgain = true; return; }
+  if (!navigator.onLine) { setSyncStatus('error', 'Немає інтернету — синхронізую, коли з’явиться.'); return; }
+  syncing = true;
+  if (quiet !== true) setSyncStatus('busy');
+  try {
+    let tries = 0;
+    while ((await syncOnce()) === 'retry') {
+      if (++tries > 4) throw new Error('Не вдалося записати зміни. Спробую пізніше.');
+      await sleep(400 * tries);
+    }
+    localStorage.setItem(LAST_SYNC_KEY, String(Date.now()));
+    setSyncStatus('ok');
+  } catch (e) {
+    const offline = /fetch|Load failed|NetworkError/i.test((e && e.message) || '');
+    setSyncStatus('error', offline ? 'Немає зв’язку з GitHub. Спробую пізніше.' : e.message);
+    if (e.status === 403 || e.status === 429) scheduleSync(10 * 60 * 1000);
+  } finally {
+    syncing = false;
+    if (syncAgain) { syncAgain = false; scheduleSync(500); }
+  }
+}
+function refreshAfterSync() { if (!M && !NB) render(); }
+function setSyncStatus(state, msg = '') { syncState = state; syncMsg = msg; renderSyncInfo(); }
+function renderSyncInfo() {
+  const cfg = syncCfg();
+  const ind = $('syncInd');
+  ind.className = 'sync-ind' + (cfg ? '' : ' hidden') +
+    (syncState === 'ok' ? ' ok' : syncState === 'error' ? ' err' : syncState === 'busy' ? ' busy' : '');
+  ind.firstChild.textContent = syncState === 'busy' ? '⟳' : syncState === 'error' ? '⚠' : '✓';
+  let text;
+  if (!cfg) text = 'Вимкнено: дані зберігаються лише на цьому пристрої.';
+  else if (syncState === 'busy') text = 'Синхронізація…';
+  else if (syncState === 'error') text = '⚠ ' + syncMsg;
+  else {
+    const t = Number(localStorage.getItem(LAST_SYNC_KEY) || 0);
+    text = t ? `✓ Синхронізовано о ${new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' })}`
+      : 'Підключено, чекаю першої синхронізації.';
+  }
+  if (cfg && syncPublicWarn) text += ' ⚠ Репозиторій ВІДКРИТИЙ — зроби його Private у налаштуваннях GitHub!';
+  $('syncInfo').textContent = text;
+  $('syncInfo').classList.toggle('warn', !!cfg && (syncState === 'error' || syncPublicWarn));
+}
+function fillSyncForm() {
+  const c = syncCfg();
+  $('syncRepo').value = c ? c.repo : '';
+  $('syncToken').value = '';
+  $('syncToken').placeholder = c ? 'ключ збережено (можна не вводити)' : 'github_pat_…';
+  $('syncOff').classList.toggle('hidden', !c);
+  renderSyncInfo();
+}
+$('syncSave').addEventListener('click', () => {
+  const repo = $('syncRepo').value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/+$/, '');
+  const old = syncCfg() || {};
+  const token = $('syncToken').value.trim() || old.token;
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) { toast('Впиши репозиторій у вигляді логін/назва'); return; }
+  if (!token) { toast('Встав ключ доступу'); return; }
+  localStorage.setItem(SYNC_KEY, JSON.stringify({ repo, token }));
+  fillSyncForm();
+  runSync();
+});
+$('syncNow').addEventListener('click', () => {
+  if (!syncCfg()) { toast('Спочатку впиши репозиторій і ключ'); return; }
+  runSync();
+});
+$('syncOff').addEventListener('click', async () => {
+  if (!(await askConfirm('Вимкнути синхронізацію на цьому пристрої? Дані залишаться тут.'))) return;
+  localStorage.removeItem(SYNC_KEY);
+  setSyncStatus('idle');
+  fillSyncForm();
+});
+$('syncInd').addEventListener('click', () => {
+  setTab('stats');
+  setDevOpen(true);
+  setTimeout(() => $('devBox').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+});
+
+/* ---------- Бэкап ---------- */
+const LAST_EXPORT_KEY = 'brain-last-export';
+function renderBackupInfo() {
+  const last = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0);
+  if (!last) { $('lastBackup').textContent = 'Бекап ще жодного разу не робився.'; return; }
+  const days = Math.floor((Date.now() - last) / 864e5);
+  const when = days === 0 ? 'сьогодні' : days === 1 ? 'вчора' : `${days} дн. тому`;
+  $('lastBackup').textContent = `Останній експорт: ${when} (${new Date(last).toLocaleDateString('uk-UA')}).`;
+}
+function markExported() { localStorage.setItem(LAST_EXPORT_KEY, String(Date.now())); renderBackupInfo(); }
+$('exportBtn').addEventListener('click', () => {
+  const file = new File([JSON.stringify(snapshot())], `brain-backup-${todayKey()}.json`, { type: 'application/json' });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file] }).then(markExported).catch(err => { if (err.name !== 'AbortError') download(file); });
+  } else download(file);
+});
+function download(file) {
+  const url = URL.createObjectURL(file);
+  const a = el('a', { href: url, download: file.name });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+  markExported();
+}
+$('importInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch { toast('Це не файл бекапу (не читається як JSON)'); return; }
+  if (!data || data.app !== APP) { toast('Це не файл бекапу «Brain»'); return; }
+  const n = Object.keys(data.sessions || {}).length;
+  if (!(await askConfirm(`У файлі тренувань: ${n}. Об’єднати з тим, що є тут? Нічого не зникне.`))) return;
+  try {
+    const changed = await mergeIn(data);
+    render();
+    scheduleSync();
+    toast(changed ? `Додано записів: ${changed}` : 'Усе з файлу вже є');
+  } catch (err) { toast('Помилка імпорту: ' + err.message); }
+});
+
+/* ---------- Иконка для экрана «Домой» ---------- */
+function makeIcon() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 180;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 180, 180);
+  gr.addColorStop(0, '#7b5cff'); gr.addColorStop(1, '#ff5fa8');
+  g.fillStyle = gr; g.fillRect(0, 0, 180, 180);
+  g.fillStyle = 'rgba(15,15,18,.88)';
+  g.beginPath(); g.arc(90, 90, 62, 0, Math.PI * 2); g.fill();
+  g.font = '800 64px -apple-system, "Segoe UI", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#c6f432'; g.fillText('×', 62, 84);
+  g.fillStyle = '#ffffff'; g.fillText('+', 118, 84);
+  g.font = '800 34px -apple-system, "Segoe UI", sans-serif';
+  g.fillStyle = '#a58bff'; g.fillText('N=2', 90, 128);
+  const png = c.toDataURL('image/png');
+  $('touchIcon').href = png;
+  $('favIcon').href = png;
+}
+
+/* ---------- Клавиатура (компьютер) ---------- */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  if (M && !M.busy) {
+    if (/^\d$/.test(e.key) && M.p.fmt === 'calc') { padKey(e.key); e.preventDefault(); return; }
+    if (e.key === 'Backspace' && M.p.fmt === 'calc') { padKey('⌫'); e.preventDefault(); return; }
+    if (/^[123]$/.test(e.key) && M.p.fmt === 'test') { const b = $('mChoices').children[Number(e.key) - 1]; if (b) choose(b); return; }
+  }
+  if (NB) {
+    if (e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') nbPress('pos');
+    if (e.key === 'l' || e.key === 'L' || e.key === 'д' || e.key === 'Д') nbPress('aud');
+  }
+  if (e.key === 'Escape') {
+    if (!$('mPlay').classList.contains('hidden')) $('mQuit').click();
+    else if (!$('nbPlay').classList.contains('hidden')) closeNb();
+  }
+});
+// Ушёл из приложения посреди N-back — сессию прерываем (иначе ход потеряется)
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden' && NB) closeNb();
+  if (document.visibilityState === 'visible') scheduleSync(300);
+});
+window.addEventListener('online', () => scheduleSync(300));
+
+(async function start() {
+  makeIcon();
+  $('ver').textContent = `Brain v${VERSION}`;
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  try {
+    db = await openDB();
+    const all = await dbLoadAll();
+    for (const k of KINDS) for (const r of all[k] || []) S[k].set(r.id, r);
+  } catch (err) {
+    db = null;
+    toast('Сховище недоступне — зміни не збережуться: ' + ((err && err.message) || err));
+  }
+  render();
+  runSync();
+})();
+</script>
+</body>
+</html>
