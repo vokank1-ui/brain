@@ -232,6 +232,33 @@
   .mrow div { flex: 1; background: var(--panel); border-radius: 16px; padding: 10px; text-align: center; font-size: 13px; color: var(--muted); }
   .mrow b { display: block; font-size: 22px; color: var(--text); }
 
+  /* ---------- Повтор ошибок ---------- */
+  .revtag { margin-bottom: 14px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #ffb347;
+    background: rgba(255,179,71,.12); border: 1px solid rgba(255,179,71,.35); }
+  .hero .rev { margin-top: 8px; display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+    background: rgba(0,0,0,.25); color: #ffcf87; }
+
+  /* ---------- Швидкість сприйняття ---------- */
+  .field { position: relative; width: min(90vw, 52vh, 420px); aspect-ratio: 1; border-radius: 28px; background: var(--panel); }
+  .field .ctr { position: absolute; left: 50%; top: 50%; width: 26%; height: 26%; transform: translate(-50%, -50%); border-radius: 22px;
+    background: var(--bg); display: flex; align-items: center; justify-content: center; font-size: clamp(36px, 11vw, 60px); line-height: 1; }
+  .field .ctr.fix { font-size: 30px; color: var(--muted); font-weight: 300; }
+  .field .slot { position: absolute; width: 17%; height: 17%; transform: translate(-50%, -50%); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: clamp(24px, 7.5vw, 40px); line-height: 1; }
+  .field .slot.dis::after { content: ''; width: 46%; height: 46%; border-radius: 6px; background: #5b5b68; }
+  .field.ask .slot { border: 2px dashed #4a4a56; cursor: pointer; }
+  .field.ask .slot.sel { border: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  .field .slot.good { border: 3px solid var(--lime) !important; background: color-mix(in srgb, var(--lime) 22%, transparent); }
+  .field .slot.bad { border: 3px solid var(--danger) !important; background: color-mix(in srgb, var(--danger) 22%, transparent); }
+  .field canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 28px; }
+  .spans { display: flex; gap: 10px; padding: 0 16px 6px; max-width: 520px; width: 100%; margin: 0 auto; }
+  .spans button { flex: 1; height: 84px; border-radius: 24px; background: var(--panel); font-size: 44px; border: 2px solid var(--line); transition: transform .08s; }
+  .spans button:active { transform: scale(.95); }
+  .spans button.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+  .spans button.good { border-color: var(--lime); background: color-mix(in srgb, var(--lime) 25%, var(--panel)); }
+  .spans button.bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 25%, var(--panel)); }
+  .spans button:disabled { opacity: .35; }
+
   /* ---------- Диалог, тост, конфетти ---------- */
   .dialog { position: fixed; inset: 0; z-index: 40; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 24px; }
   .dialog .card { background: var(--panel); border-radius: 22px; padding: 18px; width: 100%; max-width: 340px; }
@@ -267,6 +294,7 @@
         <div class="big">Рекорд у цьому режимі</div>
         <div class="rec" id="mRec">0</div>
         <div class="line" id="mToday"></div>
+        <div class="rev hidden" id="mRevInfo"></div>
       </div>
 
       <div class="lbl">Дії (можна кілька)</div>
@@ -323,6 +351,33 @@
       </div>
     </section>
 
+    <!-- ===== Швидкість сприйняття ===== -->
+    <section class="view hidden" id="vSp">
+      <div class="hero">
+        <div class="emo">⚡</div>
+        <div class="big">Твоя швидкість сприйняття</div>
+        <div class="rec" id="spRec">—</div>
+        <div class="line" id="spLine"></div>
+      </div>
+
+      <div class="lbl">Режим</div>
+      <div class="seg" id="spModeSeg"><button data-v="clean">Чисто <small>тільки ⭐</small></button><button data-v="dis">З перешкодами <small>⭐ серед ▪️</small></button></div>
+
+      <button class="go" id="spGo">Почати ⚡</button>
+      <div class="help">
+        <p><b>Як грати</b></p>
+        <ol class="rules">
+          <li>Дивись у <b>центр</b> (на «+»).</li>
+          <li>На мить з’являються дві речі: <b>тварина в центрі</b> (🐱 або 🐶) і <b>⭐ збоку</b> в одному з 8 місць.</li>
+          <li>Потім усе закриває «шум» — це нормально, так задумано.</li>
+          <li>Відповідай: хто був у центрі (кнопки внизу) і <b>де була ⭐</b> (тицни на кружечок).</li>
+          <li>Обидві відповіді правильні — наступного разу показ буде <b>коротшим</b>. Помилка — довшим.</li>
+          <li>Результат — скільки мілісекунд тобі вистачає, щоб побачити й те, й інше. <b>Менше = краще.</b></li>
+        </ol>
+        <p style="margin-top:10px">Це вправа з дослідження ACTIVE: 10 годин такого тренування + повторні курси були пов’язані з меншим ризиком деменції через 20 років. Тренує швидкість обробки того, що бачиш, і ширину уваги.</p>
+      </div>
+    </section>
+
     <!-- ===== Статистика ===== -->
     <section class="view hidden" id="vStats">
       <div id="statsBody"></div>
@@ -359,6 +414,7 @@
   <nav class="tabbar">
     <button id="tabMath" class="active"><span class="ic">🧮</span>Рахунок</button>
     <button id="tabNb"><span class="ic">🧠</span>N-Back</button>
+    <button id="tabSp"><span class="ic">⚡</span>Швидкість</button>
     <button id="tabStats"><span class="ic">📊</span>Статистика</button>
   </nav>
 </div>
@@ -370,7 +426,7 @@
     <div class="mid" id="mTime">0:00</div>
     <div class="score" id="mScore">🔥 0</div>
   </div>
-  <div class="stage" id="mStage"><div class="eq" id="mEq"></div></div>
+  <div class="stage" id="mStage"><div class="revtag hidden" id="mRevTag">🔁 повтор помилки</div><div class="eq" id="mEq"></div></div>
   <div id="mAnswer"></div>
   <div class="over hidden" id="mOver"></div>
 </div>
@@ -393,6 +449,21 @@
   <div class="over hidden" id="nbOver"></div>
 </div>
 
+<!-- ===== Игра: скорость восприятия ===== -->
+<div class="play hidden" id="spPlay">
+  <div class="pbar">
+    <button class="x" id="spQuit" aria-label="Вийти">✕</button>
+    <div class="mid" id="spProg"></div>
+    <div class="score" id="spBadge">500 мс</div>
+  </div>
+  <div class="stage" id="spStage">
+    <div class="field" id="spField"><div class="ctr fix" id="spCtr">+</div><canvas id="spMask" class="hidden"></canvas></div>
+    <div class="nbinfo" id="spHint"></div>
+  </div>
+  <div class="spans" id="spAns"><button data-v="0">🐱</button><button data-v="1">🐶</button></div>
+  <div class="over hidden" id="spOver"></div>
+</div>
+
 <div class="dialog hidden" id="dialog"><div class="card">
   <p id="dialogText"></p>
   <div class="row"><button class="btn-wide" id="dialogNo">Скасувати</button><button class="btn-wide accent" id="dialogYes">Так</button></div>
@@ -406,20 +477,22 @@
    Данные — в IndexedDB на устройстве. Одно хранилище sessions (у каждой записи id и updated):
      математика: { id, k: 'math', t (начало, мс), d: 'YYYY-MM-DD', ops: ['add',…], lo, hi (диапазон чисел), fmt, unk, n (верных подряд)
                  (старые записи: op + lvl вместо ops/lo/hi), ms, end: 'wrong'|'quit' }
+     скорость:   { id, k: 'sp', t, d, mode: 'clean'|'dis', trials, correct, start (мс показа в начале), thr (итог, мс), ms }
+   reviews (повтор ошибок): { id: '7mul8', f: [7,'mul',8,56], hide, box (0…5), due (когда повторить, мс), misses, done }
      N-back:     { id, k: 'nb', t, d, mode: 'dual'|'single', N, trials, pos: {hit,miss,fa}, aud: {hit,miss,fa}|null, pct, next (уровень на следующий раз), ms }
    Настройки выбора (действие, формат, …) — в localStorage этого устройства.
    Синхронизация — один data.json в закрытом репозитории GitHub (как в Day 1).
    ===================================================================== */
 const APP = 'brain';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const DB_NAME = 'brain-db';
-const KINDS = ['sessions'];
-const S = { sessions: new Map() };
+const KINDS = ['sessions', 'reviews'];   // reviews — примеры с ошибками на повторение
+const S = { sessions: new Map(), reviews: new Map() };
 let db = null;
 
 function openDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
+    const req = indexedDB.open(DB_NAME, 2);   // v2: + reviews
     req.onupgradeneeded = () => {
       const d = req.result;
       for (const k of KINDS) if (!d.objectStoreNames.contains(k)) d.createObjectStore(k, { keyPath: 'id' });
@@ -555,13 +628,13 @@ mPrefs.lo = Math.max(RMIN, Math.min(RMAX - 1, Number(mPrefs.lo) || 0));
 mPrefs.hi = Math.max(mPrefs.lo + 1, Math.min(RMAX, Number(mPrefs.hi) || 20));
 delete mPrefs.op; delete mPrefs.lvl;
 const nbPrefs = loadPrefs('brain-nb', { mode: 'single', sound: 'voice' });
-const savePrefs = () => { localStorage.setItem('brain-math', JSON.stringify(mPrefs)); localStorage.setItem('brain-nb', JSON.stringify(nbPrefs)); };
+let savePrefs = () => { localStorage.setItem('brain-math', JSON.stringify(mPrefs)); localStorage.setItem('brain-nb', JSON.stringify(nbPrefs)); };
 
 /* =====================================================================
    Вкладки
    ===================================================================== */
 let tab = 'math';
-const TABS = { math: ['vMath', 'tabMath', 'Рахунок'], nb: ['vNb', 'tabNb', 'N-Back'], stats: ['vStats', 'tabStats', 'Статистика'] };
+const TABS = { math: ['vMath', 'tabMath', 'Рахунок'], nb: ['vNb', 'tabNb', 'N-Back'], sp: ['vSp', 'tabSp', 'Швидкість'], stats: ['vStats', 'tabStats', 'Статистика'] };
 function setTab(t) {
   tab = t;
   for (const [k, [v, b]] of Object.entries(TABS)) { $(v).classList.toggle('hidden', k !== t); $(b).classList.toggle('active', k === t); }
@@ -571,6 +644,7 @@ function setTab(t) {
 }
 $('tabMath').onclick = () => setTab('math');
 $('tabNb').onclick = () => setTab('nb');
+$('tabSp').onclick = () => setTab('sp');
 $('tabStats').onclick = () => setTab('stats');
 
 function render() {
@@ -579,6 +653,7 @@ function render() {
   $('subtitle').textContent = solvedToday ? `Сьогодні розв’язано: ${solvedToday}` : 'Прокачуємо мозок 🧠';
   if (tab === 'math') renderMathSetup();
   else if (tab === 'nb') renderNbSetup();
+  else if (tab === 'sp') renderSpSetup();
   else renderStats();
   renderSyncInfo();
 }
@@ -626,6 +701,38 @@ const modeKey = s => `${opsKey(opsOf(s))}|${rangeOf(s)}|${s.fmt}|${s.unk}`;
 const sameMode = (s, p) => modeKey(s) === modeKey(p);
 function bestFor(p) { return sessions('math').filter(s => sameMode(s, p)).reduce((a, s) => Math.max(a, s.n || 0), 0); }
 
+/* ---------- Повтор ошибок (интервальные повторения) ----------
+   Ошибся — пример попадает в список. В следующих играх он вернётся (если подходит под выбранные
+   дії и диапазон чисел). Решил верно — следующий повтор позже: 1 → 3 → 7 → 16 дней, после 5 верных подряд — выучен.
+   Снова ошибся — всё с начала. */
+const REV_DAYS = [0, 1, 3, 7, 16];
+const REV_DONE = 5;
+const factId = f => `${f[0]}${f[1]}${f[2]}`;
+const factText = f => `${f[0]} ${OPS[f[1]]} ${f[2]} = ${f[3]}`;
+const reviews = () => [...S.reviews.values()].filter(r => !r.deleted);
+function fitsReview(r, p) {
+  const [a, op, b, c] = r.f, inR = x => x >= p.lo && x <= p.hi;
+  if (!p.ops.includes(op)) return false;
+  if (op === 'div') return b >= Math.max(p.lo, 1) && inR(b) && inR(c);
+  return inR(a) && inR(b);
+}
+const dueReviews = (p, all = false) => reviews().filter(r => !r.done && r.due <= Date.now() && (all || fitsReview(r, p))).sort((a, b) => a.due - b.due);
+function reviewProblem(r, p) {
+  let hide = p.unk === 'end' ? 3 : (r.hide ?? 3);
+  if (ambiguous(r.f, hide)) hide = 3;
+  return { f: [...r.f], hide, ans: r.f[hide], key: r.f.join() + hide, review: r.id };
+}
+async function reviewResult(pr, ok) {
+  const id = factId(pr.f), r = S.reviews.get(id), now = Date.now();
+  if (ok) {
+    if (!r || r.deleted || r.done || r.due > now) return;   // не пора повторять — не считаем
+    const box = (r.box || 0) + 1;
+    await save([['reviews', box >= REV_DONE ? { ...r, box, done: true, last: now } : { ...r, box, due: now + REV_DAYS[box] * 864e5, last: now }]]);
+  } else {
+    await save([['reviews', { id, f: [...pr.f], hide: pr.hide, box: 0, due: now, misses: ((r && !r.deleted && r.misses) || 0) + 1, last: now, done: false }]]);
+  }
+}
+
 function renderMathSetup() {
   for (const b of $('opSeg').children) b.classList.toggle('active', b.dataset.v === 'all' ? mPrefs.ops.length === 4 : mPrefs.ops.includes(b.dataset.v));
   paintSeg('fmtSeg', mPrefs.fmt); paintSeg('unkSeg', mPrefs.unk);
@@ -634,6 +741,10 @@ function renderMathSetup() {
   $('mRec').replaceChildren(String(best), el('small', { text: ' ' + plural(best, 'приклад', 'приклади', 'прикладів') + ' підряд' }));
   const runs = sessions('math').filter(s => sameMode(s, mPrefs)).length;
   $('mToday').textContent = `${opsLabel(mPrefs.ops)} · числа ${mPrefs.lo}–${mPrefs.hi} · ` + (runs ? `спроб: ${runs}` : 'ще не грав');
+  const dueFit = dueReviews(mPrefs).length, dueAll = dueReviews(mPrefs, true).length;
+  const ri = $('mRevInfo');
+  ri.classList.toggle('hidden', !dueAll);
+  ri.textContent = dueFit ? `🔁 Помилок на повторення: ${dueFit}` : `🔁 ${dueAll} на повторення, але не під ці дії/числа`;
 }
 
 /* ---------- Ползунок «Числа»: два бегунка, от и до ---------- */
@@ -728,7 +839,8 @@ function genChoices(pr) {
 
 let M = null;   // текущая игра
 function startMath() {
-  M = { p: { ...mPrefs, ops: [...mPrefs.ops] }, t: Date.now(), n: 0, typed: '', pr: null, busy: false, timer: null };
+  M = { p: { ...mPrefs, ops: [...mPrefs.ops] }, t: Date.now(), n: 0, typed: '', pr: null, busy: false, timer: null, k: 0, revAt: 2 };
+  M.rev = dueReviews(M.p).map(r => r.id);   // ошибки, которые пора повторить (подходят под настройки)
   $('mPlay').classList.remove('hidden');
   $('mOver').classList.add('hidden');
   $('mStage').classList.remove('hidden');
@@ -786,7 +898,18 @@ function renderEq(state) {
   }));
 }
 function nextProblem() {
-  M.pr = genProblem(M.p, M.pr && M.pr.key);
+  const prevKey = M.pr && M.pr.key;
+  M.k++;
+  let pr = null;
+  // Повторы вставляем со 2-го примера и дальше через каждые 3
+  if (M.rev.length && M.k >= M.revAt) {
+    const r = S.reviews.get(M.rev.shift());
+    if (r && !r.done) pr = reviewProblem(r, M.p);
+    if (pr && pr.key === prevKey) pr = null;
+    M.revAt = M.k + 3;
+  }
+  M.pr = pr || genProblem(M.p, prevKey);
+  $('mRevTag').classList.toggle('hidden', !M.pr.review);
   M.typed = '';
   M.busy = false;
   M.qStart = Date.now();
@@ -816,6 +939,7 @@ function choose(b) {
 }
 async function answer(v) {
   M.busy = true;
+  reviewResult(M.pr, v === M.pr.ans);
   if (v === M.pr.ans) {
     M.n++;
     setScore(M.n);
@@ -1106,6 +1230,176 @@ $('nbGo').onclick = () => { haptic(); startNb(); };
 $('nbQuit').onclick = closeNb;
 
 /* =====================================================================
+   Скорость восприятия (по мотивам UFOV / Double Decision из исследования ACTIVE)
+   В центре на миг — 🐱 или 🐶, сбоку — ⭐ в одном из 8 мест. Потом маска из шума.
+   Оба ответа верны → показ короче (×0.85), ошибка → длиннее (×1.3).
+   Итог сессии (thr) — среднее геометрическое длительности последних 10 показов.
+   ===================================================================== */
+const SP_TRIALS = 30, SP_MIN = 17, SP_MAX = 1000, SP_MASK = 300;
+const SP_ANIMALS = ['🐱', '🐶'];
+const spPrefs = loadPrefs('brain-sp', { mode: 'clean' });
+bindSeg('spModeSeg', spPrefs, 'mode');
+const _savePrefs0 = savePrefs;
+savePrefs = () => { _savePrefs0(); localStorage.setItem('brain-sp', JSON.stringify(spPrefs)); };
+
+const spSessions = mode => sessions('sp').filter(s => !mode || s.mode === mode).sort((a, b) => b.t - a.t);
+function renderSpSetup() {
+  paintSeg('spModeSeg', spPrefs.mode);
+  const all = spSessions(spPrefs.mode);
+  if (!all.length) {
+    $('spRec').textContent = '—';
+    $('spLine').textContent = 'Перша сесія: ~3 хв, 30 спроб';
+    return;
+  }
+  const best = Math.min(...all.map(s => s.thr));
+  $('spRec').replaceChildren(String(all[0].thr), el('small', { text: ' мс' }));
+  $('spLine').textContent = `Найкраще: ${best} мс · сесій: ${all.length} · менше = краще`;
+}
+// Позиции 8 мест по кругу (в % от поля)
+const SP_POS = Array.from({ length: 8 }, (_, i) => {
+  const a = -Math.PI / 2 + i * Math.PI / 4;
+  return [50 + 39 * Math.cos(a), 50 + 39 * Math.sin(a)];
+});
+function buildSpField() {
+  const f = $('spField');
+  for (const x of f.querySelectorAll('.slot')) x.remove();
+  SP_POS.forEach(([x, y], i) => f.insertBefore(el('div', { class: 'slot', 'data-i': i, style: `left:${x}%;top:${y}%` }), $('spMask')));
+}
+buildSpField();
+const raf = () => new Promise(r => requestAnimationFrame(r));
+function drawNoise() {
+  const c = $('spMask'), r = c.getBoundingClientRect();
+  c.width = Math.round(r.width); c.height = Math.round(r.height);
+  const g = c.getContext('2d'), b = 10;
+  for (let y = 0; y < c.height; y += b) for (let x = 0; x < c.width; x += b) {
+    const v = Math.floor(Math.random() * 256);
+    g.fillStyle = Math.random() < .25 ? `hsl(${Math.random() * 360},70%,${30 + Math.random() * 40}%)` : `rgb(${v},${v},${v})`;
+    g.fillRect(x, y, b, b);
+  }
+}
+
+let SP = null;
+function startSp() {
+  const last = spSessions(spPrefs.mode)[0];
+  const D = last ? Math.min(600, Math.max(40, Math.round(last.thr * 1.4))) : 500;
+  SP = { mode: spPrefs.mode, t: Date.now(), i: 0, D, start: D, hist: [], correct: 0, pick: null, slot: null, phase: 'idle', tr: null };
+  $('spPlay').classList.remove('hidden');
+  $('spOver').classList.add('hidden');
+  $('spStage').classList.remove('hidden');
+  $('spAns').classList.remove('hidden');
+  spTrial();
+}
+const spSlots = () => [...$('spField').querySelectorAll('.slot')];
+async function spTrial() {
+  if (!SP) return;
+  const g = SP;
+  if (g.i >= SP_TRIALS) { spFinish(); return; }
+  g.tr = { animal: rnd(0, 1), pos: rnd(0, 7) };
+  g.pick = null; g.slot = null; g.phase = 'fix';
+  $('spProg').textContent = `спроба ${g.i + 1} з ${SP_TRIALS}`;
+  $('spBadge').textContent = g.D + ' мс';
+  $('spHint').textContent = 'дивись у центр';
+  const field = $('spField'), ctr = $('spCtr');
+  field.classList.remove('ask');
+  for (const s of spSlots()) s.className = 'slot', s.textContent = '';
+  for (const b of $('spAns').children) { b.className = ''; b.disabled = true; }
+  ctr.className = 'ctr fix'; ctr.textContent = '+';
+  await sleep(700);
+  if (SP !== g) return;
+  // Показ: включаем в кадре анимации и выключаем, когда прошло D мс (точность ~1 кадр)
+  await raf();
+  ctr.className = 'ctr'; ctr.textContent = SP_ANIMALS[g.tr.animal];
+  spSlots().forEach((s, i) => { if (i === g.tr.pos) s.textContent = '⭐'; else if (g.mode === 'dis') s.classList.add('dis'); });
+  const t0 = await raf();
+  while ((await raf()) - t0 < g.D - 6) { if (SP !== g) return; }
+  // Маска из шума
+  $('spMask').classList.remove('hidden');   // сначала показать, иначе размер холста = 0
+  drawNoise();
+  ctr.textContent = ''; for (const s of spSlots()) { s.textContent = ''; s.classList.remove('dis'); }
+  await sleep(SP_MASK);
+  if (SP !== g) return;
+  $('spMask').classList.add('hidden');
+  ctr.className = 'ctr fix'; ctr.textContent = '?';
+  field.classList.add('ask');
+  for (const b of $('spAns').children) b.disabled = false;
+  $('spHint').textContent = 'хто був у центрі? і де була ⭐?';
+  g.phase = 'ask';
+}
+function spAnswerCheck() {
+  const g = SP;
+  if (!g || g.phase !== 'ask' || g.pick == null || g.slot == null) return;
+  g.phase = 'fb';
+  const okA = g.pick === g.tr.animal, okP = g.slot === g.tr.pos, ok = okA && okP;
+  const btns = $('spAns').children, slots = spSlots();
+  btns[g.tr.animal].classList.add('good');
+  if (!okA) btns[g.pick].classList.add('bad');
+  slots[g.tr.pos].classList.add('good');
+  if (!okP) slots[g.slot].classList.add('bad');
+  $('spCtr').className = 'ctr';
+  $('spCtr').textContent = SP_ANIMALS[g.tr.animal];
+  g.hist.push(g.D);
+  if (ok) { g.correct++; g.D = Math.max(SP_MIN, Math.round(g.D * 0.85)); flash('g'); }
+  else { g.D = Math.min(SP_MAX, Math.round(g.D * 1.3)); flash('r'); }
+  haptic();
+  $('spHint').textContent = ok ? 'так! швидше ⚡' : !okA && !okP ? 'обидва мимо — повільніше' : !okA ? 'тварина не та' : 'зірка була не там';
+  g.i++;
+  setTimeout(() => { if (SP === g) spTrial(); }, ok ? 650 : 1100);
+}
+$('spAns').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button');
+  if (!b || !SP || SP.phase !== 'ask') return;
+  e.preventDefault();
+  SP.pick = Number(b.dataset.v);
+  for (const x of $('spAns').children) x.classList.toggle('sel', x === b);
+  spAnswerCheck();
+});
+$('spField').addEventListener('pointerdown', e => {
+  const s = e.target.closest('.slot');
+  if (!s || !SP || SP.phase !== 'ask') return;
+  e.preventDefault();
+  SP.slot = Number(s.dataset.i);
+  for (const x of spSlots()) x.classList.toggle('sel', x === s);
+  spAnswerCheck();
+});
+async function spFinish() {
+  const g = SP;
+  SP = null;
+  const tail = g.hist.slice(-10);
+  const thr = Math.round(Math.exp(tail.reduce((a, x) => a + Math.log(x), 0) / tail.length));
+  const prev = spSessions(g.mode);
+  const prevBest = prev.length ? Math.min(...prev.map(s => s.thr)) : null;
+  const ms = Date.now() - g.t;
+  await save([['sessions', { id: newId(), k: 'sp', t: g.t, d: dkey(new Date(g.t)), mode: g.mode, trials: SP_TRIALS, correct: g.correct, start: g.start, thr, ms }]]);
+  $('spStage').classList.add('hidden');
+  $('spAns').classList.add('hidden');
+  const isRec = prevBest == null || thr < prevBest;
+  $('spOver').replaceChildren(
+    el('div', { class: 'boom', text: thr <= 50 ? '🤯' : thr <= 120 ? '⚡' : thr <= 250 ? '😎' : '👀' }),
+    el('h2', { text: 'Твоя швидкість' }),
+    el('div', { class: 'scoreBig', text: thr }),
+    el('div', { class: 'sub', text: 'мілісекунд вистачає, щоб усе помітити (менше = краще)' }),
+    prevBest != null && isRec ? el('div', { class: 'newrec', text: `🏆 Новий рекорд! Було ${prevBest} мс` })
+      : prevBest != null ? el('div', { class: 'sub', text: `Рекорд: ${prevBest} мс` }) : el('div', { class: 'sub', text: 'Перший результат — далі б’ємо його 💪' }),
+    el('div', { class: 'stats3' },
+      el('div', {}, el('b', { text: `${g.correct}/${SP_TRIALS}` }), el('span', { text: 'влучань' })),
+      el('div', {}, el('b', { text: g.start + ' мс' }), el('span', { text: 'старт' })),
+      el('div', {}, el('b', { text: mmss(ms) }), el('span', { text: 'час' }))),
+    el('button', { class: 'go', text: 'Ще сесія ⚡', onclick: () => startSp() }),
+    el('button', { class: 'btn-wide quiet', text: 'В меню', onclick: closeSp }),
+  );
+  $('spOver').classList.remove('hidden');
+  if (isRec && prevBest != null) setTimeout(celebrate, 150);
+}
+function closeSp() {
+  SP = null;
+  $('spMask').classList.add('hidden');
+  $('spPlay').classList.add('hidden');
+  render();
+}
+$('spGo').onclick = () => { haptic(); startSp(); };
+$('spQuit').onclick = closeSp;
+
+/* =====================================================================
    Статистика
    ===================================================================== */
 function dayStreak() {
@@ -1152,6 +1446,32 @@ function renderStats() {
         el('small', { text: `${m.s.fmt === 'test' ? 'тест' : 'калькулятор'} · ${m.s.unk === 'any' ? '? будь-де' : '? в кінці'} · спроб: ${m.runs}` })),
       el('span', { class: 'v', text: m.n }))))));
 
+  // Повтор ошибок
+  const revs = reviews();
+  if (revs.length) {
+    const learning = revs.filter(r => !r.done).sort((a, b) => (b.misses || 0) - (a.misses || 0) || a.due - b.due);
+    const dueN = learning.filter(r => r.due <= Date.now()).length;
+    const days = r => { const d = Math.ceil((r.due - Date.now()) / 864e5); return d <= 0 ? 'повторити зараз' : d === 1 ? 'завтра' : `через ${d} дн.`; };
+    body.append(el('div', { class: 'box' }, el('h3', { text: '🔁 Повтор помилок' }),
+      el('div', { class: 'nbstat' },
+        el('div', {}, el('b', { text: dueN }), el('span', { text: 'пора повторити' })),
+        el('div', {}, el('b', { text: revs.filter(r => r.done).length }), el('span', { text: 'вже вивчено' }))),
+      learning.length ? el('div', { class: 'hist', style: 'margin-top:8px' }, ...learning.slice(0, 8).map(r => el('div', { class: 'h' },
+        el('span', { class: 'e', text: OPS[r.f[1]] }),
+        el('div', { class: 't' }, factText(r.f), el('small', { text: `${days(r)} · етап ${r.box || 0}/${REV_DONE}` })),
+        el('span', { class: 'v', style: 'color:var(--danger)', text: '✗' + (r.misses || 1) })))) : null));
+  }
+
+  // Скорость
+  const sps = sessions('sp');
+  if (sps.length) {
+    const byMode = m => sps.filter(s => s.mode === m).sort((a, b) => b.t - a.t);
+    const cell = (m, name) => { const l = byMode(m); return l.length ? el('div', {}, el('b', { text: l[0].thr + ' мс' }), el('span', { text: `${name}: зараз · найкраще ${Math.min(...l.map(s => s.thr))}` })) : null; };
+    body.append(el('div', { class: 'box' }, el('h3', { text: '⚡ Швидкість сприйняття' }),
+      el('div', { class: 'nbstat' }, cell('clean', 'чисто'), cell('dis', 'з перешкодами'),
+        el('div', {}, el('b', { text: sps.length }), el('span', { text: `сесій · ${Math.round(sps.reduce((a, s) => a + (s.ms || 0), 0) / 60000)} хв` })))));
+  }
+
   // N-back
   if (nbs.length) {
     const last10 = nbs.sort((a, b) => b.t - a.t).slice(0, 10);
@@ -1176,6 +1496,9 @@ function renderStats() {
         if (s.k === 'math') return el('div', { class: 'h' }, el('span', { class: 'e', text: opsOf(s).length === 1 ? OPS[opsOf(s)[0]] : '🎲' }),
           el('div', { class: 't' }, `${opsTitle(opsOf(s))} · ${rangeOf(s)}`, el('small', { text: `${dt} · ${s.fmt === 'test' ? 'тест' : 'калькулятор'}${s.unk === 'any' ? ' · ? будь-де' : ''}` })),
           el('span', { class: 'v', text: s.n }));
+        if (s.k === 'sp') return el('div', { class: 'h' }, el('span', { class: 'e', text: '⚡' }),
+          el('div', { class: 't' }, `Швидкість · ${s.mode === 'dis' ? 'з перешкодами' : 'чисто'}`, el('small', { text: `${dt} · влучань ${s.correct}/${s.trials}` })),
+          el('span', { class: 'v', text: s.thr + ' мс' }));
         return el('div', { class: 'h' }, el('span', { class: 'e', text: '🧠' }),
           el('div', { class: 't' }, `${s.N}-Back ${s.mode === 'dual' ? 'Dual' : 'Single'}`, el('small', { text: `${dt} · ${s.next > s.N ? '⬆ рівень' : s.next < s.N ? '⬇ рівень' : 'рівень тримається'}` })),
           el('span', { class: 'v', text: s.pct + '%' }));
@@ -1220,7 +1543,8 @@ function newer(a, b) {
 function validRec(kind, r) {
   if (!r || typeof r !== 'object' || typeof r.id !== 'string' || !r.id) return false;
   if (r.deleted) return true;
-  if (kind === 'sessions') return (r.k === 'math' || r.k === 'nb') && /^\d{4}-\d{2}-\d{2}$/.test(r.d || '') && Number.isFinite(r.t);
+  if (kind === 'sessions') return (r.k === 'math' || r.k === 'nb' || r.k === 'sp') && /^\d{4}-\d{2}-\d{2}$/.test(r.d || '') && Number.isFinite(r.t);
+  if (kind === 'reviews') return Array.isArray(r.f) && r.f.length === 4 && Number.isFinite(r.due);
   return false;
 }
 async function mergeIn(data) {
@@ -1347,7 +1671,7 @@ function scheduleSync(delay = 1000) {
 const POLL_MS = 30000;
 async function pollRemote() {
   if (document.visibilityState !== 'visible' || !navigator.onLine || !syncCfg() || syncing || !syncBranch || !lastCommit) return;
-  if (M || NB) return;   // во время игры не дёргаем сеть
+  if (M || NB || SP) return;   // во время игры не дёргаем сеть
   try { if ((await headCommit(syncBranch)) !== lastCommit) runSync(true); } catch {}
 }
 setInterval(pollRemote, POLL_MS);
@@ -1375,7 +1699,7 @@ async function runSync(quiet = false) {
     if (syncAgain) { syncAgain = false; scheduleSync(500); }
   }
 }
-function refreshAfterSync() { if (!M && !NB) render(); }
+function refreshAfterSync() { if (!M && !NB && !SP) render(); }
 function setSyncStatus(state, msg = '') { syncState = state; syncMsg = msg; renderSyncInfo(); }
 function renderSyncInfo() {
   const cfg = syncCfg();
@@ -1500,6 +1824,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Backspace' && M.p.fmt === 'calc') { padKey('⌫'); e.preventDefault(); return; }
     if (/^[123]$/.test(e.key) && M.p.fmt === 'test') { const b = $('mChoices').children[Number(e.key) - 1]; if (b) choose(b); return; }
   }
+  if (SP && SP.phase === 'ask' && (e.key === '1' || e.key === '2')) { $('spAns').children[Number(e.key) - 1].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return; }
   if (NB) {
     if (e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') nbPress('pos');
     if (e.key === 'l' || e.key === 'L' || e.key === 'д' || e.key === 'Д') nbPress('aud');
@@ -1507,11 +1832,13 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (!$('mPlay').classList.contains('hidden')) $('mQuit').click();
     else if (!$('nbPlay').classList.contains('hidden')) closeNb();
+    else if (!$('spPlay').classList.contains('hidden')) closeSp();
   }
 });
 // Ушёл из приложения посреди N-back — сессию прерываем (иначе ход потеряется)
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && NB) closeNb();
+  if (document.visibilityState === 'hidden' && SP) closeSp();
   if (document.visibilityState === 'visible') scheduleSync(300);
 });
 window.addEventListener('online', () => scheduleSync(300));
