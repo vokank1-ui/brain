@@ -240,6 +240,9 @@
   .builds button:active { transform: scale(.95); }
   .builds button.active { border-color: var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
   .builds button.active::after { content: ' ✎'; font-weight: 500; opacity: .6; }
+  .builds button.nopen::after { content: none; }
+  .box .builds button { height: 38px; font-size: 14px; padding: 0 14px; background: var(--panel2); }
+  .box .builds button.active { background: color-mix(in srgb, var(--accent) 22%, var(--panel2)); }
   .builds button.add { color: var(--accent); border: 2px dashed var(--line); background: transparent; }
   .bact { display: flex; gap: 8px; margin-top: 8px; }
   .bact button { flex: 1; height: 38px; border-radius: 12px; background: var(--panel); font-size: 13px; font-weight: 650; color: var(--accent); }
@@ -543,7 +546,7 @@
    Синхронизация — один data.json в закрытом репозитории GitHub (как в Day 1).
    ===================================================================== */
 const APP = 'brain';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const DB_NAME = 'brain-db';
 const KINDS = ['sessions', 'reviews', 'builds'];   // reviews — примеры с ошибками на повторение, builds — збірки
 const S = { sessions: new Map(), reviews: new Map(), builds: new Map() };
@@ -876,7 +879,7 @@ async function editBuild(b) {
 }
 
 /* ---------- Статистика збірки: сколько решено и как растёт скорость (мс на пример) ---------- */
-let bsView = { p: null, name: '', range: 'd' };
+let bsView = { p: null, name: '', range: 'd', metric: 'ms' };
 const MONTHS = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
 const weekKey = k => { const d = parseKey(k); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dkey(d); };
 const fmtMs = v => v == null ? '—' : Math.round(v) + ' мс';
@@ -895,61 +898,89 @@ function periods(range) {
   else { const d = new Date(); for (let i = 11; i >= 0; i--) { const x = new Date(d.getFullYear(), d.getMonth() - i, 1); out.push({ k: dkey(x).slice(0, 7), label: MONTHS[x.getMonth()], key: s => s.d.slice(0, 7) }); } }
   return out;
 }
+
+/* Три графика по периодам: ⏱ мс на пример (ниже = лучше), ✅ сколько решено, 🏆 лучшая серия.
+   sel = { range: 'd'|'w'|'m', metric: 'ms'|'n'|'best' }, onChange() — перерисовать после переключения. */
+const METRICS = {
+  ms: { title: '⏱ Середній час на приклад', btn: '⏱ Час (мс)', val: a => a.avg, fmt: v => Math.round(v), lowerBetter: true,
+        note: 'Середні мілісекунди на правильну відповідь. Нижче = швидше.' },
+  n: { title: '✅ Розв’язано прикладів', btn: '✅ Приклади', val: a => (a.runs ? a.n : null), fmt: v => v, lowerBetter: false,
+       note: 'Скільки прикладів розв’язано за період.' },
+  best: { title: '🏆 Найкраща серія', btn: '🏆 Рекорд', val: a => (a.runs ? a.best : null), fmt: v => v, lowerBetter: false,
+          note: 'Найдовша серія без помилок за період.' },
+};
+function progressBox(sel, list, onChange) {
+  const M_ = METRICS[sel.metric] || METRICS.ms;
+  const unit = { d: 'день', w: 'тиждень', m: 'місяць' }[sel.range];
+  const unitR = { d: 'дня', w: 'тижня', m: 'місяця' }[sel.range];
+  const ps = periods(sel.range);
+  for (const x of ps) { x.a = aggr(list.filter(s => x.key(s) === x.k)); x.v = M_.val(x.a); }
+  const mx = Math.max(1, ...ps.map(x => x.v || 0));
+  const segOf = (opts, cur, key) => el('div', { class: 'seg', style: 'margin-bottom:8px' }, ...opts.map(([v, t]) =>
+    el('button', { class: v === cur ? 'active' : '', text: t, onclick: () => { sel[key] = v; onChange(); } })));
+
+  // Вывод о прогрессе: последний период с данными против предыдущего
+  const filled = ps.filter(x => x.v != null);
+  let trend;
+  if (filled.length >= 2) {
+    const A = filled[filled.length - 1], B = filled[filled.length - 2];
+    const diff = A.v - B.v, pc = B.v ? Math.round(Math.abs(diff) / B.v * 100) : 0;
+    const good = M_.lowerBetter ? diff < 0 : diff > 0;
+    let txt;
+    if (sel.metric === 'ms') txt = diff < 0 ? `швидше на ${Math.round(-diff)} мс (−${pc}%)` : `повільніше на ${Math.round(diff)} мс (+${pc}%)`;
+    else if (sel.metric === 'n') txt = diff > 0 ? `на ${diff} більше (+${pc}%)` : `на ${-diff} менше (−${pc}%)`;
+    else txt = diff > 0 ? `довша на ${diff}` : `коротша на ${-diff}`;
+    const first = filled[0];
+    const totalDiff = first !== B && first !== A ? A.v - first.v : null;
+    trend = el('div', { class: 'trend' },
+      `${A.label}${A === ps[ps.length - 1] ? ` (${unit} ще триває)` : ''}: `, el('b', { text: sel.metric === 'ms' ? fmtMs(A.v) : A.v }), `  ·  попередній ${unit} (${B.label}): ${sel.metric === 'ms' ? fmtMs(B.v) : B.v}`, el('br'),
+      diff === 0 ? el('span', { text: 'без змін' }) : el('b', { class: good ? 'up' : 'down', text: txt }),
+      totalDiff != null && sel.metric === 'ms' && totalDiff !== 0
+        ? el('div', { style: 'margin-top:6px' }, `Від першого ${unitR} на графіку (${first.label}, ${fmtMs(first.v)}): `,
+            el('b', { class: totalDiff < 0 ? 'up' : 'down', text: totalDiff < 0 ? `−${Math.round(-totalDiff)} мс` : `+${Math.round(totalDiff)} мс` }))
+        : null);
+  } else if (filled.length === 1) {
+    trend = el('div', { class: 'trend' }, `Поки є дані лише за один ${unit}. Порівняння з’явиться, коли потренуєшся ще в інший ${unit}.`);
+  } else trend = el('div', { class: 'trend', text: sel.metric === 'ms' ? 'Ще немає замірів часу за цей період (час пишеться з версії 1.3).' : 'Ще немає тренувань за цей період.' });
+
+  return el('div', { class: 'box' }, el('h3', { text: M_.title }),
+    segOf(Object.entries(METRICS).map(([k, m]) => [k, m.btn]), sel.metric, 'metric'),
+    segOf([['d', 'Дні'], ['w', 'Тижні'], ['m', 'Місяці']], sel.range, 'range'),
+    el('div', { class: 'bars ms', style: 'margin-top:12px' }, ...ps.map((x, i) => el('div', { class: 'b' + (i === ps.length - 1 ? ' today' : '') },
+      el('em', { text: x.v != null ? M_.fmt(x.v) : '' }),
+      el('i', { class: x.v ? '' : 'zero', style: `height:${x.v ? Math.max(4, x.v / mx * 80) : 3}px` }),
+      el('u', { text: x.label }),
+      el('small', { text: sel.metric === 'ms' && x.a.n ? '×' + x.a.n : '' })))),
+    el('div', { class: 'note', text: M_.note + (sel.metric === 'ms' ? ' Під стовпчиком — скільки прикладів розв’язано.' : '') }),
+    trend);
+}
+function kpiRow(list) {
+  const all = aggr(list), today = aggr(list.filter(s => s.d === todayKey()));
+  return el('div', { class: 'kpis' },
+    el('div', { class: 'kpi' }, el('b', { text: all.n }), el('span', { text: 'прикладів усього' })),
+    el('div', { class: 'kpi' }, el('b', { text: all.avg != null ? Math.round(all.avg) : '—' }), el('span', { text: 'мс у середньому' })),
+    el('div', { class: 'kpi hot' }, el('b', { text: all.best }), el('span', { text: 'рекорд серії' })),
+    el('div', { class: 'kpi' }, el('b', { text: today.n }), el('span', { text: 'сьогодні' })),
+    el('div', { class: 'kpi' }, el('b', { text: today.avg != null ? Math.round(today.avg) : '—' }), el('span', { text: 'мс сьогодні' })),
+    el('div', { class: 'kpi' }, el('b', { text: all.runs }), el('span', { text: 'спроб' })));
+}
+
 function openBuildStats(p, name) {
-  bsView = { p: { ...p, ops: [...p.ops] }, name, range: bsView.range || 'd' };
+  bsView = { ...bsView, p: { ...p, ops: [...p.ops] }, name };
   renderBuildStats();
   $('bSheet').classList.add('open');
 }
 function closeBuildStats() { $('bSheet').classList.remove('open'); }
 $('bBack').onclick = closeBuildStats;
 function renderBuildStats() {
-  const { p, name, range } = bsView;
+  const { p, name } = bsView;
   if (!p) return;
   $('bTitle').textContent = name;
   const list = sessions('math').filter(s => sameMode(s, p));
-  const all = aggr(list), today = aggr(list.filter(s => s.d === todayKey()));
   const body = $('bBody');
-  body.replaceChildren(el('div', { class: 'bsub', text: modeText(p) }));
-  body.append(el('div', { class: 'kpis' },
-    el('div', { class: 'kpi' }, el('b', { text: all.n }), el('span', { text: 'прикладів усього' })),
-    el('div', { class: 'kpi' }, el('b', { text: today.n }), el('span', { text: 'сьогодні' })),
-    el('div', { class: 'kpi hot' }, el('b', { text: all.best }), el('span', { text: 'рекорд серії' }))));
+  body.replaceChildren(el('div', { class: 'bsub', text: modeText(p) }), kpiRow(list));
   if (!list.length) { body.append(el('div', { class: 'box' }, el('p', { class: 'small', text: 'Ще жодного тренування з цими налаштуваннями.' }))); return; }
-
-  // Скорость по периодам
-  const ps = periods(range);
-  for (const x of ps) { x.a = aggr(list.filter(s => x.key(s) === x.k)); }
-  const mx = Math.max(1, ...ps.map(x => x.a.avg || 0));
-  const seg = el('div', { class: 'seg', style: 'margin-bottom:12px' },
-    ...[['d', 'Дні'], ['w', 'Тижні'], ['m', 'Місяці']].map(([v, t]) => el('button', { class: v === range ? 'active' : '', text: t,
-      onclick: () => { bsView.range = v; renderBuildStats(); } })));
-  const unit = { d: 'день', w: 'тиждень', m: 'місяць' }[range];
-  const filled = ps.filter(x => x.a.avg != null);
-  let trend;
-  if (filled.length >= 2) {
-    const a = filled[filled.length - 1], b = filled[filled.length - 2], diff = b.a.avg - a.a.avg, pc = Math.round(Math.abs(diff) / b.a.avg * 100);
-    trend = el('div', { class: 'trend' }, `Останній ${unit} з тренуваннями: `, el('b', { text: fmtMs(a.a.avg) }), ` на приклад`, el('br'),
-      `Попередній: ${fmtMs(b.a.avg)} → `,
-      Math.abs(diff) < 1 ? el('span', { text: 'без змін' })
-        : el('b', { class: diff > 0 ? 'up' : 'down', text: diff > 0 ? `швидше на ${Math.round(diff)} мс (−${pc}%)` : `повільніше на ${Math.round(-diff)} мс (+${pc}%)` }));
-  } else if (filled.length === 1) {
-    trend = el('div', { class: 'trend' }, `Поки є дані лише за один ${unit}: `, el('b', { text: fmtMs(filled[0].a.avg) }), ' на приклад. Порівняння з’явиться далі.');
-  } else trend = el('div', { class: 'trend', text: 'Тут ще немає замірів часу (вони пишуться з версії 1.3).' });
-  body.append(el('div', { class: 'box' }, el('h3', { text: '⏱ Середній час на приклад' }), seg,
-    el('div', { class: 'bars ms' }, ...ps.map(x => el('div', { class: 'b' + (x === ps[ps.length - 1] ? ' today' : '') },
-      el('em', { text: x.a.avg != null ? Math.round(x.a.avg) : '' }),
-      el('i', { class: x.a.avg != null ? '' : 'zero', style: `height:${x.a.avg != null ? Math.max(4, x.a.avg / mx * 80) : 3}px` }),
-      el('u', { text: x.label }),
-      el('small', { text: x.a.n ? '×' + x.a.n : '' })))),
-    el('div', { class: 'note', text: 'Стовпчик — середні мілісекунди на правильну відповідь (нижче = швидше). Під ним — скільки прикладів розв’язано.' }),
-    trend));
-
-  const fast = filled.length ? filled.reduce((a, b) => (b.a.avg < a.a.avg ? b : a)) : null;
-  body.append(el('div', { class: 'box' }, el('div', { class: 'nbstat' },
-    el('div', {}, el('b', { text: fmtMs(all.avg) }), el('span', { text: 'середнє за весь час' })),
-    el('div', {}, el('b', { text: fast ? fmtMs(fast.a.avg) : '—' }), el('span', { text: fast ? `найшвидший ${unit} (${fast.label})` : `найшвидший ${unit}` })),
-    el('div', {}, el('b', { text: all.runs }), el('span', { text: 'спроб' })),
-    el('div', {}, el('b', { text: all.runs ? (all.n / all.runs).toFixed(1) : '—' }), el('span', { text: 'прикладів за спробу' })))));
+  body.append(progressBox(bsView, list, renderBuildStats));
 }
 $('mHero').addEventListener('click', () => { const b = activeBuild(); openBuildStats(mPrefs, b ? b.name : 'Поточні налаштування'); });
 
@@ -1632,6 +1663,8 @@ function dayStreak() {
   while (days.has(k)) { n++; k = addDays(k, -1); }
   return n;
 }
+const statsSel = loadPrefs('brain-stats', { b: 'all', metric: 'ms', range: 'd' });
+const saveStatsSel = () => localStorage.setItem('brain-stats', JSON.stringify(statsSel));
 function renderStats() {
   const today = todayKey();
   const ms = sessions('math'), nbs = sessions('nb');
@@ -1644,6 +1677,20 @@ function renderStats() {
     el('div', { class: 'kpi' }, el('b', { text: todayN }), el('span', { text: 'сьогодні' })),
     el('div', { class: 'kpi' }, el('b', { text: total }), el('span', { text: 'прикладів усього' })),
     el('div', { class: 'kpi hot' }, el('b', {}, el('span', { style: 'color:initial;-webkit-text-fill-color:initial', text: '🔥' }), String(dayStreak())), el('span', { text: 'днів підряд' }))));
+
+  // Прогрес по збірках: выбор збірки + графики (мс / приклади / рекорд) по дням, неделям, месяцам
+  const bl = builds();
+  if (!bl.some(b => b.id === statsSel.b)) statsSel.b = 'all';
+  const selB = bl.find(b => b.id === statsSel.b);
+  const selList = selB ? ms.filter(s => sameMode(s, selB)) : ms;
+  const rerender = () => { saveStatsSel(); const y = $('main').scrollTop; renderStats(); $('main').scrollTop = y; };
+  body.append(el('div', { class: 'box', style: 'padding-bottom:6px' }, el('h3', { text: '📈 Прогрес по збірках' }),
+    el('div', { class: 'builds' },
+      el('button', { class: !selB ? 'active nopen' : '', text: 'Усі приклади', onclick: () => { statsSel.b = 'all'; rerender(); } }),
+      ...bl.map(b => el('button', { class: b === selB ? 'active nopen' : '', text: b.name, onclick: () => { statsSel.b = b.id; rerender(); } }))),
+    el('div', { class: 'note', style: 'margin:6px 2px 8px', text: selB ? modeText(selB) : (bl.length ? 'Усі тренування «Рахунку» разом.' : 'Усі тренування разом. Збірки зберігаються у вкладці «Рахунок» кнопкою «＋ Зберегти».') })));
+  body.append(kpiRow(selList));
+  if (selList.length) body.append(progressBox(statsSel, selList, rerender));
 
   // Последние 14 дней
   const days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
@@ -1668,17 +1715,6 @@ function renderStats() {
       el('div', { class: 't' }, `${opsTitle(opsOf(m.s))} · ${rangeOf(m.s)}`,
         el('small', { text: `${m.s.fmt === 'test' ? 'тест' : 'калькулятор'} · ${m.s.unk === 'any' ? '? будь-де' : '? в кінці'} · спроб: ${m.runs}` })),
       el('span', { class: 'v', text: m.n }))))));
-
-  // Збірки
-  const bl = builds();
-  if (bl.length) body.append(el('div', { class: 'box' }, el('h3', { text: '📦 Збірки' }),
-    el('div', { class: 'hist' }, ...bl.map(b => {
-      const a = aggr(ms.filter(s => sameMode(s, b)));
-      return el('div', { class: 'h', style: 'cursor:pointer', onclick: () => openBuildStats(b, b.name) },
-        el('span', { class: 'e', text: b.ops.length === 1 ? OPS[b.ops[0]] : '🎲' }),
-        el('div', { class: 't' }, b.name, el('small', { text: `${a.n} ${plural(a.n, 'приклад', 'приклади', 'прикладів')} · ⏱ ${fmtMs(a.avg)} · рекорд ${a.best}` })),
-        el('span', { class: 'v', style: 'color:var(--muted)', text: '›' }));
-    }))));
 
   // Повтор ошибок
   const revs = reviews();
