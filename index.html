@@ -546,7 +546,7 @@
    Синхронизация — один data.json в закрытом репозитории GitHub (как в Day 1).
    ===================================================================== */
 const APP = 'brain';
-const VERSION = '1.4';
+const VERSION = '1.5';
 const DB_NAME = 'brain-db';
 const KINDS = ['sessions', 'reviews', 'builds'];   // reviews — примеры с ошибками на повторение, builds — збірки
 const S = { sessions: new Map(), reviews: new Map(), builds: new Map() };
@@ -882,7 +882,9 @@ async function editBuild(b) {
 let bsView = { p: null, name: '', range: 'd', metric: 'ms' };
 const MONTHS = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
 const weekKey = k => { const d = parseKey(k); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return dkey(d); };
-const fmtMs = v => v == null ? '—' : Math.round(v) + ' мс';
+// Время решения примера показываем в секундах: до 10 с — две цифры после запятой (0,35), дальше — одна (12,4)
+const secNum = v => { const x = v / 1000; return (x < 10 ? x.toFixed(2) : x.toFixed(1)).replace('.', ','); };
+const fmtMs = v => v == null ? '—' : secNum(v) + ' с';
 function aggr(list) {
   let n = 0, qn = 0, qs = 0, best = 0;
   for (const s of list) {
@@ -902,8 +904,8 @@ function periods(range) {
 /* Три графика по периодам: ⏱ мс на пример (ниже = лучше), ✅ сколько решено, 🏆 лучшая серия.
    sel = { range: 'd'|'w'|'m', metric: 'ms'|'n'|'best' }, onChange() — перерисовать после переключения. */
 const METRICS = {
-  ms: { title: '⏱ Середній час на приклад', btn: '⏱ Час (мс)', val: a => a.avg, fmt: v => Math.round(v), lowerBetter: true,
-        note: 'Середні мілісекунди на правильну відповідь. Нижче = швидше.' },
+  ms: { title: '⏱ Середній час на приклад', btn: '⏱ Час (с)', val: a => a.avg, fmt: v => secNum(v), lowerBetter: true,
+        note: 'Середній час (секунди) на правильну відповідь. Нижче = швидше.' },
   n: { title: '✅ Розв’язано прикладів', btn: '✅ Приклади', val: a => (a.runs ? a.n : null), fmt: v => v, lowerBetter: false,
        note: 'Скільки прикладів розв’язано за період.' },
   best: { title: '🏆 Найкраща серія', btn: '🏆 Рекорд', val: a => (a.runs ? a.best : null), fmt: v => v, lowerBetter: false,
@@ -927,17 +929,17 @@ function progressBox(sel, list, onChange) {
     const diff = A.v - B.v, pc = B.v ? Math.round(Math.abs(diff) / B.v * 100) : 0;
     const good = M_.lowerBetter ? diff < 0 : diff > 0;
     let txt;
-    if (sel.metric === 'ms') txt = diff < 0 ? `швидше на ${Math.round(-diff)} мс (−${pc}%)` : `повільніше на ${Math.round(diff)} мс (+${pc}%)`;
+    if (sel.metric === 'ms') txt = diff < 0 ? `швидше на ${fmtMs(-diff)} (−${pc}%)` : `повільніше на ${fmtMs(diff)} (+${pc}%)`;
     else if (sel.metric === 'n') txt = diff > 0 ? `на ${diff} більше (+${pc}%)` : `на ${-diff} менше (−${pc}%)`;
     else txt = diff > 0 ? `довша на ${diff}` : `коротша на ${-diff}`;
     const first = filled[0];
     const totalDiff = first !== B && first !== A ? A.v - first.v : null;
     trend = el('div', { class: 'trend' },
       `${A.label}${A === ps[ps.length - 1] ? ` (${unit} ще триває)` : ''}: `, el('b', { text: sel.metric === 'ms' ? fmtMs(A.v) : A.v }), `  ·  попередній ${unit} (${B.label}): ${sel.metric === 'ms' ? fmtMs(B.v) : B.v}`, el('br'),
-      diff === 0 ? el('span', { text: 'без змін' }) : el('b', { class: good ? 'up' : 'down', text: txt }),
+      (sel.metric === 'ms' ? Math.abs(diff) < 5 : diff === 0) ? el('span', { text: 'без змін' }) : el('b', { class: good ? 'up' : 'down', text: txt }),
       totalDiff != null && sel.metric === 'ms' && totalDiff !== 0
         ? el('div', { style: 'margin-top:6px' }, `Від першого ${unitR} на графіку (${first.label}, ${fmtMs(first.v)}): `,
-            el('b', { class: totalDiff < 0 ? 'up' : 'down', text: totalDiff < 0 ? `−${Math.round(-totalDiff)} мс` : `+${Math.round(totalDiff)} мс` }))
+            el('b', { class: totalDiff < 0 ? 'up' : 'down', text: totalDiff < 0 ? `−${fmtMs(-totalDiff)}` : `+${fmtMs(totalDiff)}` }))
         : null);
   } else if (filled.length === 1) {
     trend = el('div', { class: 'trend' }, `Поки є дані лише за один ${unit}. Порівняння з’явиться, коли потренуєшся ще в інший ${unit}.`);
@@ -958,10 +960,10 @@ function kpiRow(list) {
   const all = aggr(list), today = aggr(list.filter(s => s.d === todayKey()));
   return el('div', { class: 'kpis' },
     el('div', { class: 'kpi' }, el('b', { text: all.n }), el('span', { text: 'прикладів усього' })),
-    el('div', { class: 'kpi' }, el('b', { text: all.avg != null ? Math.round(all.avg) : '—' }), el('span', { text: 'мс у середньому' })),
+    el('div', { class: 'kpi' }, el('b', { text: all.avg != null ? secNum(all.avg) : '—' }), el('span', { text: 'с у середньому на приклад' })),
     el('div', { class: 'kpi hot' }, el('b', { text: all.best }), el('span', { text: 'рекорд серії' })),
     el('div', { class: 'kpi' }, el('b', { text: today.n }), el('span', { text: 'сьогодні' })),
-    el('div', { class: 'kpi' }, el('b', { text: today.avg != null ? Math.round(today.avg) : '—' }), el('span', { text: 'мс сьогодні' })),
+    el('div', { class: 'kpi' }, el('b', { text: today.avg != null ? secNum(today.avg) : '—' }), el('span', { text: 'с сьогодні' })),
     el('div', { class: 'kpi' }, el('b', { text: all.runs }), el('span', { text: 'спроб' })));
 }
 
@@ -993,7 +995,7 @@ function renderMathSetup() {
   $('mRec').replaceChildren(String(best), el('small', { text: ' ' + plural(best, 'приклад', 'приклади', 'прикладів') + ' підряд' }));
   const runs = sessions('math').filter(s => sameMode(s, mPrefs)).length;
   const avgMs = aggr(sessions('math').filter(s => sameMode(s, mPrefs))).avg;
-  $('mToday').textContent = `${opsLabel(mPrefs.ops)} · числа ${mPrefs.lo}–${mPrefs.hi} · ` + (runs ? `спроб: ${runs}` : 'ще не грав') + (avgMs != null ? ` · ⏱ ${Math.round(avgMs)} мс` : '');
+  $('mToday').textContent = `${opsLabel(mPrefs.ops)} · числа ${mPrefs.lo}–${mPrefs.hi} · ` + (runs ? `спроб: ${runs}` : 'ще не грав') + (avgMs != null ? ` · ⏱ ${fmtMs(avgMs)}` : '');
   const dueFit = dueReviews(mPrefs).length, dueAll = dueReviews(mPrefs, true).length;
   const ri = $('mRevInfo');
   ri.classList.toggle('hidden', !dueAll);
